@@ -9,6 +9,7 @@ import org.springframework.boot.context.properties.ConfigurationPropertiesScan;
 @ConfigurationPropertiesScan
 public class CarnotOfficeApplication {
     public static void main(String[] args) {
+        kr.carnot.office.common.DbUrl.applyFromEnv();
         SpringApplication.run(CarnotOfficeApplication.class, args);
     }
 }
