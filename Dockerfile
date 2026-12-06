@@ -6,7 +6,8 @@ WORKDIR /web
 COPY frontend/package.json frontend/package-lock.json ./
 RUN npm ci
 COPY frontend/ ./
-RUN npm run build
+# 서버와 함께 쓰는 화면: 시연 모드로 넘어가지 않고 서버를 기다려요
+RUN VITE_SERVER=1 npm run build
 
 FROM gradle:8.14.3-jdk21 AS api
 WORKDIR /app

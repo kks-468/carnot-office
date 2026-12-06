@@ -64,6 +64,13 @@ Render → New → **Static Site** → 이 저장소 선택 후
 2. 위 버튼(또는 [Render 대시보드 → New → Blueprint](https://dashboard.render.com/blueprints))에서 이 저장소를 고르고 `DB_URL`·`DB_USER`·`DB_PASSWORD`를 넣어요. 설정은 `render.yaml`에 있어요.
 3. 빌드가 끝나면 `https://carnot-office.onrender.com` 같은 주소로 열려요.
 
+### 화면은 Vercel, 서버는 Render로 나누기
+
+1. 위 4)대로 Render에 서버를 먼저 올려 주소를 받아요 (예: `https://carnot-office.onrender.com`).
+2. 주소가 다르면 `frontend/vercel.json`의 `/api` 주소를 그 주소로 바꿔요.
+3. Vercel → Add New → Project → 이 저장소 → **Root Directory `frontend`** → Deploy.
+4. `https://….vercel.app/saesol`로 접속해요. `/api` 요청은 Vercel이 Render 서버로 넘겨요 (로그인 쿠키도 같은 주소라 그대로 돼요).
+
 ### 5) 배포 (Docker)
 
 ```bash
