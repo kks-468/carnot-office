@@ -11,7 +11,7 @@ const CODE = /^[a-z0-9]{3,20}$/;
 /** 주소 경로(/saesol)를 쓸 수 있는 곳인지: 서버가 있거나, 시연용 호스팅(VITE_PATH_ROUTING=1)으로 올렸을 때 */
 const usePath = () => server.on || import.meta.env.VITE_PATH_ROUTING === '1';
 /** 회사 주소로 쓸 수 없는 이름 (화면 파일·API 경로) */
-const RESERVED = new Set(['api', 'assets', 'actuator', 'index', 'favicon']);
+const RESERVED = new Set(['api', 'assets', 'actuator', 'index', 'favicon', 'console']);
 
 /** 지금 주소의 회사 아이디 */
 export function codeFromUrl(): string {

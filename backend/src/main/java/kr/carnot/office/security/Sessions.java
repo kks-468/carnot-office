@@ -30,6 +30,16 @@ public class Sessions {
         repo.saveContext(ctx, req, res);
     }
 
+    /** 운영자 콘솔 로그인 (ROLE_OPERATOR만 가져요. 고객사 API는 못 써요) */
+    public void signInOperator(kr.carnot.office.console.OperatorUser op, HttpServletRequest req, HttpServletResponse res) {
+        if (req.getSession(false) != null) req.changeSessionId();
+        var auth = new UsernamePasswordAuthenticationToken(op, null, List.of(new SimpleGrantedAuthority("ROLE_OPERATOR")));
+        SecurityContext ctx = SecurityContextHolder.createEmptyContext();
+        ctx.setAuthentication(auth);
+        SecurityContextHolder.setContext(ctx);
+        repo.saveContext(ctx, req, res);
+    }
+
     public void signOut(HttpServletRequest req) {
         SecurityContextHolder.clearContext();
         var s = req.getSession(false);

@@ -138,6 +138,17 @@ public class DemoSeeder implements ApplicationRunner {
                 records.putOrgDoc(org, key, onlyOrg(v, org, personOrg, s.get("orgs"), 0));
             }
         }
+        // 시연 구독: 새솔대는 스탠다드 30명 (사용 중), 나머지는 무료 체험
+        db.sql("""
+            INSERT INTO subscriptions (org_id, plan_id, seats, status, ends_on, memo)
+            SELECT o.id, CASE WHEN o.id = 'sa' THEN 'standard' ELSE 'trial' END,
+                   GREATEST(CASE WHEN o.id = 'sa' THEN 30 ELSE 10 END, (SELECT count(*) FROM users u WHERE u.org_id = o.id)),
+                   CASE WHEN o.id = 'sa' THEN '사용 중' ELSE '체험' END,
+                   CASE WHEN o.id = 'sa' THEN CURRENT_DATE + 365 ELSE CURRENT_DATE + 30 END,
+                   '시연 데이터'
+            FROM organizations o WHERE o.code NOT LIKE 'pending-%'
+            ON CONFLICT (org_id) DO NOTHING
+            """).update();
     }
 
     /** {사람아이디: ...} 나 {기관아이디: ...} 모양이면 그 기관 몫만 남겨요 (두 단계까지). */

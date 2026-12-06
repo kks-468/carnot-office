@@ -26,7 +26,7 @@ import org.springframework.transaction.annotation.Transactional;
 /** 기관 가입 (새 기관 만들기 · 이미 가입한 기관에 직원으로 가입 신청). */
 @Service
 public class SignupService {
-    private static final java.util.Set<String> RESERVED = java.util.Set.of("admin", "api", "assets", "actuator", "index", "favicon", "public", "login", "signup");
+    private static final java.util.Set<String> RESERVED = java.util.Set.of("admin", "api", "assets", "actuator", "index", "favicon", "public", "login", "signup", "console");
     private static final Pattern CODE = Pattern.compile("^[a-z0-9]{3,20}$");
     private static final Pattern MAIL = Pattern.compile("^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$");
     private static final Pattern NUMBER = Pattern.compile("^\\d{3}-?\\d{2}-?\\d{5}$");
@@ -39,9 +39,11 @@ public class SignupService {
     private final JdbcClient db;
     private final CarnotProperties props;
     private final ObjectMapper om;
+    private final kr.carnot.office.billing.SubscriptionService subs;
 
     public SignupService(OrgRepository orgs, UserRepository users, RecordRepository records, PasswordEncoder enc, Mailer mailer, JdbcClient db,
-                         CarnotProperties props, ObjectMapper om) {
+                         CarnotProperties props, ObjectMapper om, kr.carnot.office.billing.SubscriptionService subs) {
+        this.subs = subs;
         this.orgs = orgs;
         this.users = users;
         this.records = records;
@@ -160,6 +162,8 @@ public class SignupService {
         long uid = users.insert(pid, orgId, login, email, enc.encode(password), null, null, UserRow.ACTIVE, true);
         records.putOrgDoc(orgId, "rates", om.createObjectNode().set(pid, om.createObjectNode()));
         records.audit(pid, orgId, "signup.org", "org", orgId, null);
+        // 가입하면 30일 무료 체험 (10명)
+        subs.startTrial(orgId);
         return new CurrentUser(uid, pid, orgId, login, true);
     }
 

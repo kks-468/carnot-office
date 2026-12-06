@@ -50,8 +50,9 @@ public class SecurityConfig {
             .addFilterAfter(new CsrfCookieFilter(), BasicAuthenticationFilter.class)
             .addFilterAfter(statusFilter, CsrfCookieFilter.class)
             .authorizeHttpRequests(a -> a
-                .requestMatchers("/api/auth/**", "/api/signup/**", "/api/public/**", "/api/ai/status", "/actuator/health").permitAll()
-                .requestMatchers("/api/**").authenticated()
+                .requestMatchers("/api/auth/**", "/api/signup/**", "/api/public/**", "/api/ai/status", "/actuator/health", "/api/console/auth/**").permitAll()
+                .requestMatchers("/api/console/**").hasRole("OPERATOR")
+                .requestMatchers("/api/**").hasRole("USER")
                 .anyRequest().permitAll())
             .exceptionHandling(e -> e.authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)))
             .formLogin(f -> f.disable())

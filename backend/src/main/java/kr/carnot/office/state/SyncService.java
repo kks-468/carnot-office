@@ -32,8 +32,10 @@ public class SyncService {
     private final UserRepository users;
     private final OrgRepository orgs;
     private final ObjectMapper om;
+    private final kr.carnot.office.billing.SubscriptionService subs;
 
-    public SyncService(RecordRepository records, UserRepository users, OrgRepository orgs, ObjectMapper om) {
+    public SyncService(RecordRepository records, UserRepository users, OrgRepository orgs, ObjectMapper om, kr.carnot.office.billing.SubscriptionService subs) {
+        this.subs = subs;
         this.records = records;
         this.users = users;
         this.orgs = orgs;
@@ -51,7 +53,20 @@ public class SyncService {
         List<Rejected> rejected = new ArrayList<>();
         List<Item> corrected = new ArrayList<>();
         Ctx c = new Ctx(u);
+        // 저장 공간을 다 썼으면 새로 쓰는 건 막고 지우기만 받아요
+        String full = null;
+        if ((b.upserts() != null && !b.upserts().isEmpty()) || (b.docs() != null && !b.docs().isEmpty())) {
+            try {
+                subs.checkStorage(u.orgId());
+            } catch (ApiException e) {
+                full = e.getMessage();
+            }
+        }
         for (Item it : b.upserts() == null ? List.<Item>of() : b.upserts()) {
+            if (full != null) {
+                rejected.add(new Rejected(it.kind(), it.id(), full));
+                continue;
+            }
             try {
                 Item fixed = upsert(c, it);
                 if (fixed != null) corrected.add(fixed);
@@ -70,6 +85,10 @@ public class SyncService {
         }
         if (b.docs() != null)
             for (var e : b.docs().entrySet()) {
+                if (full != null) {
+                    rejected.add(new Rejected("doc", e.getKey(), full));
+                    continue;
+                }
                 if (!OrgDocKeys.ALL.contains(e.getKey())) {
                     rejected.add(new Rejected("doc", e.getKey(), "저장할 수 없는 항목이에요."));
                     continue;

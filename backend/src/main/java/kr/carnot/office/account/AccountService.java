@@ -23,8 +23,10 @@ public class AccountService {
     private final PasswordEncoder enc;
     private final ObjectMapper om;
     private final Mailer mailer;
+    private final kr.carnot.office.billing.SubscriptionService subs;
 
-    public AccountService(UserRepository users, RecordRepository records, PasswordEncoder enc, ObjectMapper om, Mailer mailer) {
+    public AccountService(UserRepository users, RecordRepository records, PasswordEncoder enc, ObjectMapper om, Mailer mailer, kr.carnot.office.billing.SubscriptionService subs) {
+        this.subs = subs;
         this.users = users;
         this.records = records;
         this.enc = enc;
@@ -47,6 +49,7 @@ public class AccountService {
         if (name.isEmpty()) throw ApiException.bad("이름을 입력해 주세요.");
         if (!LOGIN.matcher(login).matches()) throw ApiException.bad("아이디는 영문 소문자·숫자·점(.)으로 3자 이상 입력해 주세요.");
         if (users.byLogin(me.orgId(), login).isPresent()) throw ApiException.bad("이미 쓰는 아이디예요.");
+        subs.checkSeat(me.orgId());
         String id = text(person, "id");
         if (id.isEmpty() || records.find(Kind.PERSON, id).isPresent()) id = "p" + Ids.next();
         ObjectNode p = person.deepCopy();
@@ -77,6 +80,9 @@ public class AccountService {
         if (u.personId().equals(me.personId())) throw ApiException.bad("내 계정은 바꿀 수 없어요.");
         if (UserRow.INVITED.equals(u.status())) throw ApiException.bad("아직 첫 로그인을 하지 않은 계정이에요.");
         if (UserRow.ACTIVE.equals(status) && u.passwordHash() == null) throw ApiException.bad("비밀번호를 정하지 않은 계정이에요.");
+        // 중지했던 계정을 다시 켜거나 가입 신청을 승인하면 계약 인원을 하나 더 써요
+        if (UserRow.ACTIVE.equals(status) && UserRow.STOPPED.equals(u.status())) subs.checkSeat(me.orgId());
+        if (UserRow.ACTIVE.equals(status) && UserRow.REQUESTED.equals(u.status())) subs.checkSeat(me.orgId());
         users.setStatus(u.id(), status);
         records.audit(me.personId(), me.orgId(), "account.status", "person", personId, om.createObjectNode().put("status", status));
     }

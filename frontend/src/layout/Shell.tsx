@@ -18,7 +18,7 @@ export function Shell() {
     S.projects
       .filter((p: any) => isLead(p) && !p.archived && p.consortium && (p.phase === '제안') === (ph === 'teamProp'))
       .reduce((n: number, p: any) => n + p.parts.filter((q: any) => q.status === '신청 중').length, 0);
-  const menus = (MENUS as [string, string][]).filter((x) => (x[0] !== 'staff' || canPay()) && (x[0] !== 'acl' || isOrgAdmin())).map((x) =>
+  const menus = (MENUS as [string, string][]).filter((x) => (x[0] !== 'staff' || canPay()) && (!['acl', 'sub'].includes(x[0]) || isOrgAdmin())).map((x) =>
     x[0] === 'approval' && pend
       ? [x[0], x[1], <span className="soon">{pend}</span>]
       : (x[0] === 'team' || x[0] === 'teamProp') && treqOf(x[0])

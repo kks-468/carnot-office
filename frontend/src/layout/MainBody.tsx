@@ -14,6 +14,7 @@ import { LibraryPage } from '../pages/library/LibraryPage';
 import { SettingsPage, SetTabs } from '../pages/settings/SettingsPage';
 import { StaffPage } from '../pages/staff/StaffPage';
 import { AclSettings } from '../pages/settings/AclSettings';
+import { SubscriptionPage } from '../pages/settings/SubscriptionPage';
 import { canPay } from '../core/acl';
 
 const PAGES: Record<string, () => JSX.Element> = {
@@ -28,6 +29,7 @@ const PAGES: Record<string, () => JSX.Element> = {
   settings: SettingsPage,
   staff: StaffPage,
   acl: AclSettings,
+  sub: SubscriptionPage,
 };
 
 export function MainBody() {

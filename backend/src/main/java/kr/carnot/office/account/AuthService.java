@@ -19,11 +19,13 @@ public class AuthService {
     private final OrgRepository orgs;
     private final UserRepository users;
     private final PasswordEncoder enc;
+    private final kr.carnot.office.billing.SubscriptionService subs;
 
-    public AuthService(OrgRepository orgs, UserRepository users, PasswordEncoder enc) {
+    public AuthService(OrgRepository orgs, UserRepository users, PasswordEncoder enc, kr.carnot.office.billing.SubscriptionService subs) {
         this.orgs = orgs;
         this.users = users;
         this.enc = enc;
+        this.subs = subs;
     }
 
     static String norm(String s) {
@@ -60,6 +62,7 @@ public class AuthService {
             throw ApiException.bad("회사 아이디, 아이디 또는 비밀번호를 확인해 주세요.");
         }
         if (UserRow.STOPPED.equals(u.status())) throw ApiException.bad("사용이 중지된 계정이에요. 기관 관리자에게 문의해 주세요.");
+        subs.checkUsable(u.orgId());
         if (UserRow.REQUESTED.equals(u.status())) throw ApiException.bad("기관 관리자의 가입 승인을 기다리는 중이에요.");
         users.loginOk(u.id());
         return new LoginResult(toCurrent(u), false);
@@ -75,6 +78,7 @@ public class AuthService {
         if (u.tempExpiresAt() != null && u.tempExpiresAt().isBefore(OffsetDateTime.now()))
             throw ApiException.bad("임시 비밀번호가 만료됐어요. 기관 관리자에게 다시 만들어 달라고 해 주세요.");
         Passwords.require(next);
+        subs.checkUsable(u.orgId());
         users.setPassword(u.id(), enc.encode(next));
         users.loginOk(u.id());
         return toCurrent(users.byPerson(u.personId()).orElseThrow());
