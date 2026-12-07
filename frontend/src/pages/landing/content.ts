@@ -9,10 +9,9 @@ import proposal from '../../assets/landing/proposal.webp';
 import mail from '../../assets/landing/mail.webp';
 
 export const HERO = {
-  eyebrow: '대학 산학협력단 · 연구 기관을 위한 그룹웨어',
   title: '연구행정,\n한 화면에서 끝내세요',
-  desc: '연구비 예산·집행·증빙부터 여러 기관이 함께하는 연구단 과제, 전자결재, 회사 메일까지.\n엑셀과 종이로 나눠 하던 일을 한곳에 모았어요.',
-  points: ['비목별 예산·집행 자동 집계', '참여율로 인건비 자동 계산', '아이디@회사도메인 메일'],
+  desc: '연구비 예산·집행·증빙부터 여러 기관이 함께하는 연구단 과제, 전자결재, 회사 메일까지.',
+  points: ['비목별 예산·집행 자동 집계', '참여율로 인건비 자동 계산'],
 };
 
 export type Feature = { key: string; label: string; title: string; desc: string; bullets: string[]; image: string; alt: string };

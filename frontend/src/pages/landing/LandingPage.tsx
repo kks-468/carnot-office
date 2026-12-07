@@ -60,7 +60,6 @@ export function LandingPage({ loginBox }: { loginBox: ReactNode }) {
         <div className="lp-wrap lp-hero-grid">
           <div className="lp-hero-text">
             <BrandMark className="lp-brand" />
-            <p className="lp-eyebrow">{HERO.eyebrow}</p>
             <h1>{HERO.title}</h1>
             <p className="lp-hero-desc">{HERO.desc}</p>
             <ul className="lp-points">
