@@ -20,7 +20,17 @@ public class PublicController {
     private final OrgRepository orgs;
     private final RecordRepository records;
 
-    public PublicController(OrgRepository orgs, RecordRepository records) {
+    private final kr.carnot.office.inquiry.InquiryService inquiries;
+
+    /** 첫 화면의 도입문의 (로그인 없이) */
+    @org.springframework.web.bind.annotation.PostMapping("/api/public/inquiries")
+    public ResponseEntity<Void> inquiry(@org.springframework.web.bind.annotation.RequestBody kr.carnot.office.inquiry.InquiryService.Req r, jakarta.servlet.http.HttpServletRequest req) {
+        inquiries.create(r, req.getRemoteAddr());
+        return ResponseEntity.noContent().build();
+    }
+
+    public PublicController(OrgRepository orgs, RecordRepository records, kr.carnot.office.inquiry.InquiryService inquiries) {
+        this.inquiries = inquiries;
         this.orgs = orgs;
         this.records = records;
     }

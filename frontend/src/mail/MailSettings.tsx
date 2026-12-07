@@ -25,45 +25,30 @@ async function copy(v: string) {
 export function MailSettings() {
   useS();
   const [d, setD] = useState<DomainInfo | null>(null);
-  const [v, setV] = useState('');
   const [err, setErr] = useState('');
-  const [busy, setBusy] = useState(false);
   const [all, setAll] = useState(false);
   useEffect(() => {
     M.domainInfo().then(setD, (e) => setErr(e?.message || '불러오지 못했어요.'));
   }, [S.view]);
   if (err && !d) return <div className="notice warn">{err}</div>;
   if (!d) return <p className="muted">불러오는 중…</p>;
-  const save = async () => {
-    setErr('');
-    setBusy(true);
-    try {
-      setD(await M.setDomain(v));
-      toast('도메인을 등록했어요. 직원 메일함도 만들었어요.');
-    } catch (e: any) {
-      setErr(e?.message || '등록하지 못했어요.');
-    }
-    setBusy(false);
-  };
   const rank = (r: M.DnsRecord) => (r.type === 'MX' ? 0 : /spf1/.test(r.value) ? 1 : /DKIM1/.test(r.value) ? 2 : /DMARC1/.test(r.value) ? 3 : 4);
   const recs = [...(d.records || [])].sort((a, b) => rank(a) - rank(b));
   const main = recs.filter((r) => r.type === 'MX' || (r.type === 'TXT' && /spf1|DKIM1|DMARC1/.test(r.value)));
   const shown = all ? recs : main;
   return (
     <>
-      <PageHead title="메일 설정" sub="회사 도메인을 등록하면 직원마다 아이디@도메인 메일 주소가 생겨요. 새 직원 계정을 만들 때도 메일함이 같이 만들어져요." />
+      <PageHead title="메일 설정" sub="회사 메일 도메인과, 도메인 업체에 넣을 값을 확인해요. 도메인 연결·변경은 Carnot office 고객센터로 요청해 주세요." />
       {S.demo ? <div className="notice">시연 화면이라 예시 값이에요.</div> : null}
       {!d.enabled ? (
         <div className="notice">메일 서버가 아직 연결되지 않았어요. Carnot office 고객센터로 문의해 주세요.</div>
       ) : !d.domain ? (
         <div className="card">
-          <h3 style={{ marginTop: 0 }}>회사 도메인 등록</h3>
-          <p className="muted small">회사가 가진 도메인을 넣어 주세요 (예: saesol.ac.kr). 등록한 뒤에는 바꿀 수 없어서, 바꾸려면 고객센터로 문의해야 해요.</p>
-          <form className="row" onSubmit={(e) => { e.preventDefault(); save(); }}>
-            <input type="text" value={v} onChange={(e) => setV(e.target.value)} placeholder="saesol.ac.kr" aria-label="회사 도메인" style={{ maxWidth: 320 }} />
-            <button className="btn primary" disabled={busy || !v.trim()}>{busy ? '등록하는 중…' : '등록'}</button>
-          </form>
-          {err ? <div className="notice warn" style={{ marginTop: 10 }}>{err}</div> : null}
+          <h3 style={{ marginTop: 0 }}>회사 메일 도메인이 아직 없어요</h3>
+          <p className="muted small" style={{ marginBottom: 0 }}>
+            회사 도메인(예: saesol.ac.kr) 연결은 Carnot office가 해 드려요. 고객센터로 쓰실 도메인을 알려 주시면, 연결한 뒤 이 화면에 도메인 업체에 넣을 값이 나와요.
+            연결되면 직원 모두에게 아이디@도메인 메일함이 생기고, 새 직원 계정에도 자동으로 만들어져요.
+          </p>
         </div>
       ) : (
         <>

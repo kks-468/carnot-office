@@ -122,9 +122,7 @@ public class MailController {
 
     @PutMapping("/domain")
     public Map<String, Object> setDomain(@AuthenticationPrincipal CurrentUser u, @RequestBody DomainReq r) {
-        mustAdmin(need(u));
-        admin.setDomain(u.orgId(), r.domain());
-        return domain(u);
+        throw ApiException.forbidden("회사 메일 도메인은 Carnot office가 연결해 드려요. 고객센터로 요청해 주세요.");
     }
 
     private static void mustAdmin(CurrentUser u) {

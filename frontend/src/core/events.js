@@ -22,7 +22,7 @@ document.addEventListener('input',e=>{const el=e.target;if(!el.dataset||el.datas
   document.addEventListener('pointerdown',e=>{const c=e.target;if(c.id!=='sigpad')return;drawing=true;last=pt(c,e);c.setPointerCapture?.(e.pointerId);e.preventDefault()});
   document.addEventListener('pointermove',e=>{if(!drawing)return;const c=document.getElementById('sigpad');if(!c){drawing=false;return}const p=pt(c,e);const x=c.getContext('2d');x.strokeStyle='#14206B';x.lineWidth=6;x.lineCap='round';x.lineJoin='round';x.beginPath();x.moveTo(...last);x.lineTo(...p);x.stroke();last=p;window.__sigInk=true});
   document.addEventListener('pointerup',()=>{drawing=false});})();
-document.addEventListener('click',e=>{const t=e.target.closest('[data-a]');if(!t)return;if(t.dataset.self&&e.target!==t)return;if(!S.auth&&/^go/.test(t.dataset.a)&&!['goSignup','goActivate','goFindPw'].includes(t.dataset.a)){const p=me();S.auth={pid:p.id,at:TODAY};S.me=p.id}const fn=A[t.dataset.a];if(fn){if(t.tagName!=='INPUT')e.preventDefault();fn(t.dataset.x)}});
+document.addEventListener('click',e=>{const t=e.target.closest('[data-a]');if(!t)return;if(t.dataset.self&&e.target!==t)return;if(!S.auth&&/^go/.test(t.dataset.a)&&!['goSignup','goActivate','goFindPw','goInquiry'].includes(t.dataset.a)){const p=me();S.auth={pid:p.id,at:TODAY};S.me=p.id}const fn=A[t.dataset.a];if(fn){if(t.tagName!=='INPUT')e.preventDefault();fn(t.dataset.x)}});
 document.addEventListener('submit',e=>{e.preventDefault();const a=e.target.dataset.submit;if(a&&A[a])A[a]()});
 document.addEventListener('input',e=>{
   const t=e.target,d=t.dataset;

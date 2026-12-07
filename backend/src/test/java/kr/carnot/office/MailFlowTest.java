@@ -47,10 +47,11 @@ class MailFlowTest {
     @Autowired ObjectMapper om;
 
     @BeforeAll
-    static void cleanDb(@Autowired Flyway flyway, @Autowired kr.carnot.office.demo.DemoSeeder seeder) throws Exception {
+    static void cleanDb(@Autowired Flyway flyway, @Autowired kr.carnot.office.demo.DemoSeeder seeder, @Autowired kr.carnot.office.console.OperatorService ops) throws Exception {
         flyway.clean();
         flyway.migrate();
         seeder.run(null);
+        ops.run(null);
     }
 
     Cookie login(String org, String id) throws Exception {
@@ -67,11 +68,15 @@ class MailFlowTest {
         Cookie admin = login("saesol", "admin");
         Cookie seoyun = login("saesol", "seoyun.kim");
 
-        // 직원은 도메인을 못 정해요
-        mvc.perform(put("/api/mail/domain").cookie(seoyun).with(csrf()).contentType(MediaType.APPLICATION_JSON).content("{\"domain\":\"" + DOMAIN + "\"}"))
+        // 회사 관리자도 도메인을 못 정하고, 운영자 콘솔에서만 해요
+        mvc.perform(put("/api/mail/domain").cookie(admin).with(csrf()).contentType(MediaType.APPLICATION_JSON).content("{\"domain\":\"" + DOMAIN + "\"}"))
             .andExpect(status().isForbidden());
-        JsonNode d = json(mvc.perform(put("/api/mail/domain").cookie(admin).with(csrf()).contentType(MediaType.APPLICATION_JSON)
+        Cookie op = mvc.perform(post("/api/console/auth/login").with(csrf()).contentType(MediaType.APPLICATION_JSON)
+            .content("{\"login\":\"carnot\",\"password\":\"demo1234\"}")).andExpect(status().isOk()).andReturn().getResponse().getCookie("SESSION");
+        JsonNode d = json(mvc.perform(put("/api/console/orgs/sa/mail-domain").cookie(op).with(csrf()).contentType(MediaType.APPLICATION_JSON)
             .content("{\"domain\":\"" + DOMAIN + "\"}")).andExpect(status().isOk()));
+        // 회사 관리자는 볼 수 있어요
+        assertThat(json(mvc.perform(get("/api/mail/domain").cookie(admin)).andExpect(status().isOk())).path("domain").asText()).isEqualTo(DOMAIN);
         assertThat(d.path("domain").asText()).isEqualTo(DOMAIN);
         boolean mx = false;
         for (JsonNode r : d.path("records")) if ("MX".equals(r.path("type").asText())) mx = true;

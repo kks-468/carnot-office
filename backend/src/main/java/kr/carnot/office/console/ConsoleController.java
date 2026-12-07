@@ -24,8 +24,12 @@ public class ConsoleController {
     private final OperatorService operators;
     private final ConsoleService console;
     private final Sessions sessions;
+    private final OnboardService onboard;
+    private final kr.carnot.office.inquiry.InquiryService inquiries;
 
-    public ConsoleController(OperatorService operators, ConsoleService console, Sessions sessions) {
+    public ConsoleController(OperatorService operators, ConsoleService console, Sessions sessions, OnboardService onboard, kr.carnot.office.inquiry.InquiryService inquiries) {
+        this.onboard = onboard;
+        this.inquiries = inquiries;
         this.operators = operators;
         this.console = console;
         this.sessions = sessions;
@@ -69,6 +73,38 @@ public class ConsoleController {
     public ResponseEntity<Void> sub(@AuthenticationPrincipal OperatorUser op, @PathVariable String id, @RequestBody ConsoleService.SubReq r) {
         console.updateSub(op, id, r);
         return ResponseEntity.noContent().build();
+    }
+
+    // ── 도입문의 · 고객사 개설 · 메일 도메인 ─────────────────────────────
+
+    @GetMapping("/inquiries")
+    public List<kr.carnot.office.inquiry.InquiryService.Row> inquiries() {
+        return inquiries.list();
+    }
+
+    record InquiryUpd(String status, String memo) {}
+
+    @PutMapping("/inquiries/{id}")
+    public ResponseEntity<Void> inquiry(@PathVariable long id, @RequestBody InquiryUpd r) {
+        inquiries.update(id, r.status(), r.memo());
+        return ResponseEntity.noContent().build();
+    }
+
+    @PostMapping("/orgs")
+    public Map<String, Object> open(@AuthenticationPrincipal OperatorUser op, @RequestBody OnboardService.OpenReq r) {
+        return onboard.open(op, r);
+    }
+
+    @GetMapping("/orgs/{id}/mail-domain")
+    public Map<String, Object> mailDomain(@PathVariable String id) {
+        return onboard.mailDomain(id);
+    }
+
+    record DomainReq(String domain) {}
+
+    @PutMapping("/orgs/{id}/mail-domain")
+    public Map<String, Object> setMailDomain(@AuthenticationPrincipal OperatorUser op, @PathVariable String id, @RequestBody DomainReq r) {
+        return onboard.setMailDomain(op, id, r.domain());
     }
 
     record FeaturesReq(List<String> features) {}

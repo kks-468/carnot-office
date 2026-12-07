@@ -109,6 +109,7 @@ public class ConsoleService {
         Map<String, Object> out = new LinkedHashMap<>();
         out.put("orgs", orgs);
         out.put("plans", subs.plans());
+        out.put("newInquiries", db.sql("SELECT count(*) FROM inquiries WHERE status = '새 문의'").query(Long.class).single());
         out.put("totals", Map.of("orgs", rows.size(), "active", active, "trial", trial, "blocked", blocked, "monthly", monthly,
             "users", usage.values().stream().mapToInt(Usage::users).sum(), "storage", usage.values().stream().mapToLong(Usage::storage).sum()));
         return out;

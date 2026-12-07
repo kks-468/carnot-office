@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react';
 import { api, probe, type ApiError } from '../platform/api';
 import BRAND from '../assets/brand-office.webp';
+import { Inquiries, MailDomainCard, OpenOrg, type Inquiry } from './Onboard';
 import { FEATURES, bytes, dday, limitOf, monthlyOf, pctOf, statusChip, won, type Plan, type Sub, type Usage } from '../billing/format';
 
 type Org = {
@@ -19,7 +20,7 @@ type Org = {
   features?: string[];
 };
 
-type Overview = { orgs: Org[]; plans: Plan[]; totals: { orgs: number; active: number; trial: number; blocked: number; monthly: number; users: number; storage: number } };
+type Overview = { orgs: Org[]; plans: Plan[]; newInquiries?: number; totals: { orgs: number; active: number; trial: number; blocked: number; monthly: number; users: number; storage: number } };
 type Payment = { id: number; paidOn: string; amount: number; periodFrom?: string; periodTo?: string; method?: string; memo?: string; createdBy?: string };
 type Audit = { at: string; by: string; action: string; kind?: string; id?: string };
 
@@ -30,6 +31,8 @@ const ACTION: Record<string, string> = {
   'console.subscription': '구독 변경 (운영자)',
   'console.payment': '결제 기록 (운영자)',
   'console.features': '구독 범위 변경 (운영자)',
+  'console.open': '회사 개설 (운영자)',
+  'console.mail_domain': '메일 도메인 연결 (운영자)',
   'mail.box': '메일함 만들기',
   'signup.org': '기관 가입',
   'signup.join': '직원 가입 신청',
@@ -267,6 +270,8 @@ function OrgPanel({ org, plans, onClose, onSaved }: { org: Org; plans: Plan[]; o
           </p>
           <button className="btn primary">구독 저장</button>
         </form>
+
+        <MailDomainCard orgId={org.id} hasMail={(org.features || []).includes('mail')} />
 
         <section className="card">
           <h3 className="h3">결제 기록</h3>
@@ -664,7 +669,8 @@ function PwChange({ onClose }: { onClose: () => void }) {
 export default function ConsoleApp() {
   const [state, setState] = useState<'loading' | 'noserver' | 'login' | 'in'>('loading');
   const [name, setName] = useState('');
-  const [tab, setTab] = useState<'orgs' | 'plans'>('orgs');
+  const [tab, setTab] = useState<'orgs' | 'inq' | 'plans'>('orgs');
+  const [opening, setOpening] = useState<{ from: Inquiry | null } | null>(null);
   const [data, setData] = useState<Overview | null>(null);
   const [open, setOpen] = useState<string | null>(null);
   const [pw, setPw] = useState(false);
@@ -748,19 +754,36 @@ export default function ConsoleApp() {
         </div>
       </header>
       <main className="opbody">
-        <div className="seg" role="tablist" style={{ marginBottom: 14 }}>
+        <div className="row between" style={{ marginBottom: 14 }}>
+        <div className="seg" role="tablist">
           <button aria-pressed={tab === 'orgs'} onClick={() => setTab('orgs')}>
             고객사
+          </button>
+          <button aria-pressed={tab === 'inq'} onClick={() => setTab('inq')}>
+            도입문의 {data?.newInquiries ? <span className="badge-new">{data.newInquiries}</span> : null}
           </button>
           <button aria-pressed={tab === 'plans'} onClick={() => setTab('plans')}>
             요금제
           </button>
         </div>
+          <button className="btn primary sm" onClick={() => setOpening({ from: null })}>
+            + 고객사 열기
+          </button>
+        </div>
         {err ? <div className="notice warn">{err}</div> : null}
-        {!data ? <p className="muted">불러오는 중…</p> : tab === 'orgs' ? <Orgs data={data} onOpen={(o) => setOpen(o.id)} /> : <Plans plans={data.plans} onSaved={load} />}
+        {!data ? (
+          <p className="muted">불러오는 중…</p>
+        ) : tab === 'orgs' ? (
+          <Orgs data={data} onOpen={(o) => setOpen(o.id)} />
+        ) : tab === 'inq' ? (
+          <Inquiries key={opening ? 'o' : 'c'} onOpenOrg={(q) => setOpening({ from: q })} onChanged={load} />
+        ) : (
+          <Plans plans={data.plans} onSaved={load} />
+        )}
       </main>
       {org && data ? <OrgPanel key={org.id} org={org} plans={data.plans} onClose={() => setOpen(null)} onSaved={load} /> : null}
       {pw ? <PwChange onClose={() => setPw(false)} /> : null}
+      {opening && data ? <OpenOrg plans={data.plans} from={opening.from} onClose={() => setOpening(null)} onDone={load} /> : null}
     </div>
   );
 }

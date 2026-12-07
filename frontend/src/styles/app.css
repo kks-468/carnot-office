@@ -137,7 +137,7 @@ tr.new td{background:var(--orange-soft)}
 .field{display:flex;flex-direction:column;gap:4px;min-width:0}
 .field>span{font-size:12.5px;font-weight:500}
 .field small{color:var(--muted);font-size:12px}
-input[type=text],input[type=search],input[type=password],input[type=email],input[type=number],input[type=date],input[type=time],select,textarea{border:1px solid var(--line);background:var(--panel);padding:7px 9px;border-radius:6px;width:100%;min-width:0}
+input[type=text],input[type=search],input[type=tel],input[type=password],input[type=email],input[type=number],input[type=date],input[type=time],select,textarea{border:1px solid var(--line);background:var(--panel);padding:7px 9px;border-radius:6px;width:100%;min-width:0}
 input[type=file]{font-size:12.5px;max-width:100%}
 textarea{resize:vertical;line-height:1.6}
 .grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
@@ -540,3 +540,11 @@ form.opanel{height:auto;margin:auto;border-radius:10px}
 .featchips{display:flex;gap:4px;flex-wrap:wrap;margin-top:4px}
 .fchip{font-size:11px;border:1px solid var(--line);border-radius:4px;padding:0 5px;color:var(--muted);background:var(--sunk)}
 .fchip.off{border-style:dashed}
+/* 콘솔: 도입문의·개설 */
+.fld{display:flex;flex-direction:column;gap:4px;font-size:13px}.fld>span:first-child{color:var(--muted)}
+.badge-new{display:inline-block;min-width:18px;padding:0 5px;border-radius:9px;background:var(--bad,#c2410c);color:#fff;font-size:11px;line-height:18px;margin-left:4px}
+tr.inqdetail td{background:var(--sunk)}
+/* 도입문의 화면 */
+.inqform .grid2{gap:10px 14px}
+.inqform textarea{width:100%;font:inherit;border:1px solid var(--line);border-radius:6px;padding:8px}
+.inqdone{text-align:center;padding:20px 0}

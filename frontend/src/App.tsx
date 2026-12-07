@@ -5,6 +5,7 @@ import { DemoBar } from './layout/DemoBar';
 import { Shell } from './layout/Shell';
 import { LoginPage } from './pages/auth/LoginPage';
 import { SignupPage } from './pages/auth/SignupPage';
+import { InquiryPage } from './pages/auth/InquiryPage';
 import { ModalHost } from './modals/ModalHost';
 import { restoreFocus } from './platform/focus';
 
@@ -20,7 +21,7 @@ export default function App() {
   return (
     <>
       <DemoBar />
-      {S.signup ? <SignupPage /> : !S.auth ? <LoginPage /> : <Shell />}
+      {S.signup ? <SignupPage /> : S.inquiry && !S.auth ? <InquiryPage /> : !S.auth ? <LoginPage /> : <Shell />}
       <ModalHost />
     </>
   );

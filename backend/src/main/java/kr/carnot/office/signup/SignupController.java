@@ -51,8 +51,13 @@ public class SignupController {
         return ResponseEntity.noContent().build();
     }
 
+    /** 기관이 스스로 가입하는 길: 기본은 닫혀 있어요 (도입문의 → 운영자 개설). SIGNUP_OPEN=true면 열려요. */
+    @org.springframework.beans.factory.annotation.Value("${carnot.signup-open:false}")
+    boolean signupOpen;
+
     @PostMapping("/org")
     public Map<String, Object> org(@RequestBody OrgReq r, HttpServletRequest req, HttpServletResponse res) {
+        if (!signupOpen) throw kr.carnot.office.common.ApiException.forbidden("기관 가입은 도입문의로 받고 있어요. 첫 화면의 도입문의를 남겨 주세요.");
         var u = signup.createOrg(r.org(), r.person(), r.password());
         sessions.signIn(u, req, res);
         return Map.of("personId", u.personId(), "orgId", u.orgId(), "admin", true);

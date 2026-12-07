@@ -49,6 +49,8 @@ management:
         include: health
 
 carnot:
+  # 기관이 스스로 가입하기 (기본 닫힘: 도입문의 → 운영자 콘솔에서 개설)
+  signup-open: ${SIGNUP_OPEN:false}
   # 시연 데이터: DB가 비어 있을 때 한 번 넣어요. 운영에서는 꼭 false로 두세요.
   demo:
     enabled: ${DEMO_SEED:false}

@@ -126,6 +126,46 @@ class ConsoleFlowTest {
     }
 
     @Test
+    void 도입문의를_받아_콘솔에서_회사를_연다() throws Exception {
+        // 스스로 가입은 닫혀 있어요
+        mvc.perform(post("/api/signup/org").with(csrf()).contentType(MediaType.APPLICATION_JSON).content("{}")).andExpect(status().isForbidden());
+        // 누구나 도입문의를 남겨요 (로그인 없이)
+        mvc.perform(post("/api/public/inquiries").with(csrf()).contentType(MediaType.APPLICATION_JSON).content("""
+            {"orgName":"한빛연구소","orgType":"연구소","contactName":"박담당","phone":"010-1234-5678","email":"park@hanbit.kr","usersEst":25,
+             "features":["mail","research"],"message":"메일과 연구행정을 쓰고 싶어요.","agree":true}
+            """)).andExpect(status().isNoContent());
+        mvc.perform(post("/api/public/inquiries").with(csrf()).contentType(MediaType.APPLICATION_JSON).content("{\"orgName\":\"x\",\"contactName\":\"y\",\"email\":\"a@b.kr\",\"agree\":false}"))
+            .andExpect(status().isBadRequest());
+        Cookie op = op();
+        JsonNode list = om.readTree(mvc.perform(get("/api/console/inquiries").cookie(op)).andExpect(status().isOk()).andReturn().getResponse().getContentAsString());
+        JsonNode q = list.get(0);
+        assertThat(q.path("orgName").asText()).isEqualTo("한빛연구소");
+        assertThat(q.path("status").asText()).isEqualTo("새 문의");
+        // 콘솔에서 회사 열기 → 관리자 임시 비밀번호
+        JsonNode opened = om.readTree(mvc.perform(post("/api/console/orgs").cookie(op).with(csrf()).contentType(MediaType.APPLICATION_JSON).content("""
+            {"name":"한빛연구소","code":"hanbit","type":"연구소","adminName":"박담당","adminLogin":"park","adminEmail":"park@hanbit.kr",
+             "planId":"trial","seats":25,"features":["mail","research"],"inquiryId":%d}
+            """.formatted(q.path("id").asLong()))).andExpect(status().isOk()).andReturn().getResponse().getContentAsString());
+        String temp = opened.path("tempPassword").asText();
+        assertThat(temp).isNotBlank();
+        // 같은 회사 아이디는 다시 못 써요
+        mvc.perform(post("/api/console/orgs").cookie(op).with(csrf()).contentType(MediaType.APPLICATION_JSON)
+            .content("{\"name\":\"x\",\"code\":\"hanbit\",\"adminName\":\"a\",\"adminLogin\":\"aaa\"}")).andExpect(status().isBadRequest());
+        // 관리자가 임시 비밀번호로 들어오면 새 비밀번호 단계
+        JsonNode lr = om.readTree(mvc.perform(post("/api/auth/login").with(csrf()).contentType(MediaType.APPLICATION_JSON)
+            .content("{\"orgCode\":\"hanbit\",\"login\":\"park\",\"password\":\"" + temp + "\"}")).andExpect(status().isOk()).andReturn().getResponse().getContentAsString());
+        assertThat(lr.path("needNewPassword").asBoolean()).isTrue();
+        // 문의는 '개설함', 구독 범위는 고른 대로
+        list = om.readTree(mvc.perform(get("/api/console/inquiries").cookie(op)).andReturn().getResponse().getContentAsString());
+        assertThat(list.get(0).path("status").asText()).isEqualTo("개설함");
+        JsonNode d = om.readTree(mvc.perform(get("/api/console/overview").cookie(op)).andReturn().getResponse().getContentAsString());
+        for (JsonNode o : d.get("orgs")) if ("hanbit".equals(o.path("code").asText())) {
+            assertThat(o.path("features").toString()).isEqualTo("[\"mail\",\"research\"]");
+            assertThat(o.at("/sub/seats").asInt()).isEqualTo(25);
+        }
+    }
+
+    @Test
     void 결제를_적으면_사용_중으로_바뀐다() throws Exception {
         Cookie op = op();
         mvc.perform(post("/api/console/orgs/sa/payments").cookie(op).with(csrf()).contentType(MediaType.APPLICATION_JSON)

@@ -76,6 +76,7 @@ export const A={
   schedToEntry(x){const s=S.sched.find(y=>y.id===x);S.tab=s.proj;openModal('entry',{fromSched:true},{e_item:s.item,e_sub:s.sub,e_date:s.date,e_amount:s.amount||'',e_vendor:'',e_desc:s.title,e_meeting:'',e_sched:s.id,e_att:[...(s.att||[])],e_exp:[...(s.exp||[])]})},
   openProject(x){toTab(x,{psub:'summary'})},docFilter(x){S.docFilter=x;render()},
   calPrev(){const c=S.cal;c.m--;if(c.m<0){c.m=11;c.y--}render()},calNext(){const c=S.cal;c.m++;if(c.m>11){c.m=0;c.y++}render()},calToday(){S.cal={y:2026,m:10};render()},
+  goInquiry(){S.inquiry=true;S.modal=null;render();window.scrollTo(0,0)},
   goSignup(){S.signup={step:'terms'};S.f={s_type:'기업',s_numType:'사업자등록번호',s_no:''};S.modal=null;render();window.scrollTo(0,0)},
   goActivate(){S.signup={step:'activate'};S.f={};render()},goFindPw(){S.signup={step:'findpw'};S.f={};render()},
   termsAll(){const v=!(S.f.t_svc&&S.f.t_priv&&S.f.t_mkt);S.f.t_svc=S.f.t_priv=S.f.t_mkt=v;render()},

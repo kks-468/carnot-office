@@ -64,7 +64,7 @@ export function LoginPage() {
           로그인
         </Btn>
         <div className="authlinks">
-          <LinkBtn a="goSignup">기관 회원가입</LinkBtn>
+          <LinkBtn a="goInquiry">도입문의</LinkBtn>
           <span className="muted">·</span>
           <LinkBtn a="goFindPw">비밀번호 찾기</LinkBtn>
         </div>
