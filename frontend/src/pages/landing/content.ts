@@ -6,10 +6,7 @@ import labor from '../../assets/landing/labor.webp';
 import evid from '../../assets/landing/evid.webp';
 import team from '../../assets/landing/team.webp';
 import proposal from '../../assets/landing/proposal.webp';
-import approval from '../../assets/landing/approval.webp';
 import mail from '../../assets/landing/mail.webp';
-import ccal from '../../assets/landing/ccal.webp';
-import acl from '../../assets/landing/acl.webp';
 
 export const HERO = {
   eyebrow: '대학 산학협력단 · 연구 기관을 위한 그룹웨어',
@@ -67,15 +64,6 @@ export const FEATURES: Feature[] = [
     alt: '연구제안 과제 카드 화면',
   },
   {
-    key: 'approval',
-    label: '전자결재',
-    title: '연구비 양식으로 바로 결재',
-    desc: '집행 품의·출장 신청·검수 확인서 같은 양식으로 결재를 올리고, 결재할 문서와 올린 문서를 한 화면에서 처리해요.',
-    bullets: ['결재선 미리 정해 두기', '결재 대기·기안·반려 문서함', '서명·도장 등록'],
-    image: approval,
-    alt: '전자결재 홈 화면',
-  },
-  {
     key: 'mail',
     label: '메일',
     title: '회사 메일도 같은 곳에서',
@@ -83,24 +71,6 @@ export const FEATURES: Feature[] = [
     bullets: ['받은·보낸·임시보관·스팸메일함', '답장·전달, 첨부 20MB', '안 읽은 메일 수 표시'],
     image: mail,
     alt: '받은메일함 화면',
-  },
-  {
-    key: 'ccal',
-    label: '업무지원',
-    title: '휴가·출장·회의를 회사 달력 하나에',
-    desc: '연차·반차·외출·출장·회의 일정을 회사 전체가 함께 보고, 매주 업무보고도 같은 곳에서 써요.',
-    bullets: ['부서별로 골라 보기', '과제 회의 일정 자동 표시', '주간 업무보고 PDF·CSV'],
-    image: ccal,
-    alt: '회사일정 달력 화면',
-  },
-  {
-    key: 'acl',
-    label: '열람 권한',
-    title: '급여와 연구비는 볼 사람만',
-    desc: '기관 관리자가 급여 정보와 연구비를 누가 볼지 정해요. 권한이 없는 사람에게는 메뉴와 과제가 아예 보이지 않아요.',
-    bullets: ['직위·부서·사람 단위로 지정', '과제별로 따로 정하기', '권한 없는 데이터는 서버가 보내지 않아요'],
-    image: acl,
-    alt: '열람 권한 설정 화면',
   },
 ];
 
