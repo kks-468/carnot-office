@@ -29,5 +29,11 @@ services:
         sync: false
       - key: MAILSRV_HOST
         sync: false
+      - key: HOME_ORG_CODE      # 우리 회사 계정 (처음 한 번 자동 생성)
+        sync: false
+      - key: HOME_ADMIN_LOGIN
+        sync: false
+      - key: HOME_ADMIN_PASSWORD
+        sync: false
       - key: JAVA_TOOL_OPTIONS   # 무료(512MB) 인스턴스에서 메모리를 아껴 써요
         value: "-XX:MaxRAMPercentage=70 -XX:+UseSerialGC -Xss512k"

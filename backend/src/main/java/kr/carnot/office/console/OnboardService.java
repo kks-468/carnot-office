@@ -66,6 +66,15 @@ public class OnboardService {
     /** 회사 + 관리자 계정(임시 비밀번호) + 구독을 한 번에 만들어요. 임시 비밀번호는 이 응답에서 한 번만 보여요. */
     @Transactional
     public Map<String, Object> open(OperatorUser op, OpenReq r) {
+        return create("op:" + op.login(), r, null);
+    }
+
+    /**
+     * 회사를 만들어요. password가 있으면 관리자 계정을 그 비밀번호로 바로 '활성'으로 만들고(서버 설정으로 처음 한 번 만들 때),
+     * 없으면 임시 비밀번호로 만들어 처음 로그인할 때 새 비밀번호를 정하게 해요.
+     */
+    @Transactional
+    public Map<String, Object> create(String actor, OpenReq r, String password) {
         String name = t(r.name());
         String code = t(r.code()).toLowerCase();
         String type = TYPES.contains(t(r.type())) ? t(r.type()) : "기업";
@@ -103,8 +112,11 @@ public class OnboardService {
         ObjectNode p = om.createObjectNode();
         p.put("id", pid).put("name", admin).put("org", orgId).put("role", "기관 관리자").put("unit", name).put("email", email).put("phone", t(r.adminPhone()));
         records.upsert(Kind.PERSON, pid, orgId, null, p, pid);
-        String temp = Ids.tempPassword();
-        users.insert(pid, orgId, login, email.isEmpty() ? null : email, null, enc.encode(temp), OffsetDateTime.now().plusDays(14), UserRow.INVITED, true);
+        String temp = password == null ? Ids.tempPassword() : null;
+        if (password == null)
+            users.insert(pid, orgId, login, email.isEmpty() ? null : email, null, enc.encode(temp), OffsetDateTime.now().plusDays(14), UserRow.INVITED, true);
+        else
+            users.insert(pid, orgId, login, email.isEmpty() ? null : email, enc.encode(password), null, null, UserRow.ACTIVE, true);
         records.putOrgDoc(orgId, "rates", om.createObjectNode().set(pid, om.createObjectNode()));
 
         subs.startTrial(orgId);
@@ -115,9 +127,9 @@ public class OnboardService {
         subs.put(orgId, plan, seats, 0, status, ends, null);
         subs.setFeatures(orgId, r.features() == null ? SubscriptionService.FEATURES : r.features());
         if (r.inquiryId() != null) inquiries.opened(r.inquiryId(), orgId);
-        records.audit("op:" + op.login(), orgId, "console.open", "org", orgId, null);
+        records.audit(actor, orgId, "console.open", "org", orgId, null);
 
-        if (!email.isEmpty())
+        if (!email.isEmpty() && temp != null)
             mailer.send(email, "[Carnot office] " + name + " 개설 안내",
                 admin + "님, Carnot office에 " + name + "이(가) 열렸어요.\n회사 주소: /" + code + "\n아이디: " + login + "\n임시 비밀번호: " + temp
                     + "\n이 아이디와 임시 비밀번호로 로그인하면 새 비밀번호를 정해요. (14일 안에)");
