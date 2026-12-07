@@ -33,6 +33,32 @@ public class SubscriptionService {
         return v;
     }
 
+    /** 구독 범위 (업무지원·기관설정은 언제나) */
+    public static final List<String> FEATURES = List.of("mail", "consortium", "research");
+    public static final Map<String, String> FEATURE_NAME = Map.of("mail", "메일", "consortium", "연구단 관리", "research", "연구 관리");
+
+    /** 이 회사가 쓰는 기능. 구독이 없으면 모두 (가입 직후 등) */
+    public List<String> features(String orgId) {
+        String f = db.sql("SELECT features FROM subscriptions WHERE org_id = ?").param(orgId).query(String.class).optional().orElse(String.join(",", FEATURES));
+        return FEATURES.stream().filter(x -> ("," + f + ",").contains("," + x + ",")).toList();
+    }
+
+    public boolean has(String orgId, String feature) {
+        return features(orgId).contains(feature);
+    }
+
+    /** 이 기능을 구독하지 않았으면 막아요 */
+    public void checkFeature(String orgId, String feature) {
+        if (!has(orgId, feature))
+            throw new ApiException(HttpStatus.FORBIDDEN, "feature", FEATURE_NAME.get(feature) + " 기능은 구독하지 않았어요. 기관 관리자에게 문의해 주세요.");
+    }
+
+    public void setFeatures(String orgId, List<String> list) {
+        String f = String.join(",", FEATURES.stream().filter(x -> list != null && list.contains(x)).toList());
+        int n = db.sql("UPDATE subscriptions SET features = ?, updated_at = now() WHERE org_id = ?").param(f).param(orgId).update();
+        if (n == 0) throw ApiException.bad("구독 정보가 없어요. 먼저 구독을 저장해 주세요.");
+    }
+
     public SubscriptionService(JdbcClient db) {
         this.db = db;
     }

@@ -12,7 +12,10 @@ import org.springframework.web.bind.annotation.RestController;
 public class ProjectController {
     private final ProjectService projects;
 
-    public ProjectController(ProjectService projects) {
+    private final kr.carnot.office.billing.SubscriptionService subs;
+
+    public ProjectController(ProjectService projects, kr.carnot.office.billing.SubscriptionService subs) {
+        this.subs = subs;
         this.projects = projects;
     }
 
@@ -20,11 +23,13 @@ public class ProjectController {
 
     @PostMapping("/api/projects/join")
     public Map<String, Object> join(@AuthenticationPrincipal CurrentUser u, @RequestBody ProjectService.JoinReq r) {
+        subs.checkFeature(u.orgId(), "consortium");
         return projects.join(u, r);
     }
 
     @PostMapping("/api/orgs/resolve")
     public Map<String, Object> resolve(@AuthenticationPrincipal CurrentUser u, @RequestBody NumberReq r) {
+        subs.checkFeature(u.orgId(), "consortium");
         return projects.resolveOrg(u, r.number());
     }
 }

@@ -102,6 +102,30 @@ class ConsoleFlowTest {
     }
 
     @Test
+    void 구독_범위를_줄이면_그_기능을_못_쓴다() throws Exception {
+        Cookie op = op();
+        mvc.perform(put("/api/console/orgs/nu/features").cookie(op).with(csrf()).contentType(MediaType.APPLICATION_JSON).content("{\"features\":[\"research\"]}"))
+            .andExpect(status().isNoContent());
+        var res = mvc.perform(post("/api/auth/login").with(csrf()).contentType(MediaType.APPLICATION_JSON)
+            .content("{\"orgCode\":\"nuritech\",\"login\":\"taeo.kang\",\"password\":\"demo1234\"}")).andExpect(status().isOk()).andReturn().getResponse();
+        Cookie u = res.getCookie("SESSION");
+        JsonNode st = om.readTree(mvc.perform(get("/api/state").cookie(u)).andExpect(status().isOk()).andReturn().getResponse().getContentAsString());
+        assertThat(st.at("/me/features").toString()).isEqualTo("[\"research\"]");
+        // 메일·연구단 API는 막혀요
+        var r1 = mvc.perform(get("/api/mail/folders").cookie(u)).andReturn().getResponse();
+        assertThat(r1.getStatus()).isEqualTo(403);
+        assertThat(r1.getContentAsString()).contains("feature");
+        mvc.perform(post("/api/projects/join").cookie(u).with(csrf()).contentType(MediaType.APPLICATION_JSON).content("{\"code\":\"X\"}"))
+            .andExpect(status().isForbidden());
+        assertThat(om.readTree(mvc.perform(get("/api/mail/status").cookie(u)).andReturn().getResponse().getContentAsString()).path("feature").asBoolean(true)).isFalse();
+        // 콘솔 목록에도 보여요
+        JsonNode d = om.readTree(mvc.perform(get("/api/console/overview").cookie(op)).andReturn().getResponse().getContentAsString());
+        for (JsonNode o : d.get("orgs")) if ("nu".equals(o.path("id").asText())) assertThat(o.path("features").toString()).isEqualTo("[\"research\"]");
+        mvc.perform(put("/api/console/orgs/nu/features").cookie(op).with(csrf()).contentType(MediaType.APPLICATION_JSON)
+            .content("{\"features\":[\"mail\",\"consortium\",\"research\"]}")).andExpect(status().isNoContent());
+    }
+
+    @Test
     void 결제를_적으면_사용_중으로_바뀐다() throws Exception {
         Cookie op = op();
         mvc.perform(post("/api/console/orgs/sa/payments").cookie(op).with(csrf()).contentType(MediaType.APPLICATION_JSON)

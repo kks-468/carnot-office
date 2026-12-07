@@ -18,6 +18,7 @@ import { SubscriptionPage } from '../pages/settings/SubscriptionPage';
 import { canPay } from '../core/acl';
 import { MailPage } from '../mail/MailPage';
 import { MailSettings } from '../mail/MailSettings';
+import { menuAllowed } from '../platform/features';
 
 const PAGES: Record<string, () => JSX.Element> = {
   home: HomePage,
@@ -32,12 +33,14 @@ const PAGES: Record<string, () => JSX.Element> = {
   staff: StaffPage,
   acl: AclSettings,
   sub: SubscriptionPage,
-  mail: MailPage,
   mailset: MailSettings,
 };
 
 export function MainBody() {
   const S = useS();
+  // 구독하지 않은 기능의 화면이면 홈으로
+  if (!menuAllowed(S.menu)) return <Framed><HomePage /></Framed>;
+  if (S.menu.startsWith('mail:')) return <Framed><MailPage key={S.menu} folder={S.menu.slice(5)} /></Framed>;
   if (S.menu === 'admin') return <AdminBody />;
   if (S.menu === 'approval')
     return (
@@ -56,6 +59,19 @@ export function MainBody() {
       <div className="body single">
         <div className="work">
           <Page />
+        </div>
+      </div>
+    </>
+  );
+}
+
+function Framed({ children }: { children: JSX.Element }) {
+  return (
+    <>
+      <TopBar />
+      <div className="body single">
+        <div className="work">
+          {children}
         </div>
       </div>
     </>

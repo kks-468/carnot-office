@@ -53,3 +53,10 @@ export const dday = (d?: string) => {
   const diff = Math.round((new Date(d + 'T00:00:00').getTime() - new Date(new Date().toDateString()).getTime()) / 86400000);
   return diff >= 0 ? `D-${diff}` : `${-diff}일 지남`;
 };
+
+/** 구독 범위: 업무지원·기관설정은 언제나, 나머지는 골라요 */
+export const FEATURES: [string, string, string][] = [
+  ['mail', '메일', '받은메일함·보낸메일함·메일 설정'],
+  ['consortium', '연구단 관리', '연구단 제안관리·연구단 연구관리 (여러 기관 공동 과제)'],
+  ['research', '연구 관리', '연구제안·연구행정·전문가·자료실'],
+];

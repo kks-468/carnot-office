@@ -71,6 +71,14 @@ public class ConsoleController {
         return ResponseEntity.noContent().build();
     }
 
+    record FeaturesReq(List<String> features) {}
+
+    @PutMapping("/orgs/{id}/features")
+    public ResponseEntity<Void> features(@AuthenticationPrincipal OperatorUser op, @PathVariable String id, @RequestBody FeaturesReq r) {
+        console.setFeatures(op, id, r.features());
+        return ResponseEntity.noContent().build();
+    }
+
     @GetMapping("/orgs/{id}/payments")
     public List<Map<String, Object>> payments(@PathVariable String id) {
         return console.payments(id);

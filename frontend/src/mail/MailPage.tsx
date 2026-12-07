@@ -1,11 +1,12 @@
 // 메일: 받은메일함·보낸메일함, 읽기, 쓰기·답장·전달, 첨부
 import { useEffect, useMemo, useRef, useState } from 'react';
 import DOMPurify from 'dompurify';
-import { S, useS } from '../core/state';
+import { S, render, useS } from '../core/state';
+import { hasFeature } from '../platform/features';
 import { isOrgAdmin } from '../core/acl';
 import { toast } from '../core/runtime';
 import * as M from './mailApi';
-import type { Addr, Folder, Message, NewFile, Page, Status } from './mailApi';
+import type { Addr, Message, NewFile, Page, Status } from './mailApi';
 
 type Draft = { to: Addr[]; cc: Addr[]; subject: string; text: string; replyOf?: string; files: NewFile[]; forward: M.Attachment[]; showCc: boolean };
 type View = { k: 'list' } | { k: 'read'; id: string } | { k: 'compose'; d: Draft };
@@ -13,7 +14,7 @@ type View = { k: 'list' } | { k: 'read'; id: string } | { k: 'compose'; d: Draft
 const empty = (): Draft => ({ to: [], cc: [], subject: '', text: '', files: [], forward: [], showCc: false });
 const errMsg = (e: any) => e?.message || '잠시 뒤 다시 해 주세요.';
 
-export function MailPage() {
+export function MailPage({ folder }: { folder: string }) {
   useS();
   const [st, setSt] = useState<Status | null>(null);
   const [err, setErr] = useState('');
@@ -22,6 +23,7 @@ export function MailPage() {
   }, [S.me]);
   if (err) return <div className="notice warn">{err}</div>;
   if (!st) return <p className="muted">불러오는 중…</p>;
+  if ((st as any).feature === false) return <div className="notice">메일 기능을 구독하지 않았어요. 기관 관리자에게 문의해 주세요.</div>;
   if (!st.enabled)
     return <div className="notice">메일 서버가 아직 연결되지 않았어요. Carnot office 고객센터로 문의해 주세요.</div>;
   if (!st.domain)
@@ -30,49 +32,48 @@ export function MailPage() {
         회사 메일 도메인이 아직 없어요. {isOrgAdmin() ? <>기관설정 → <b>메일 설정</b>에서 회사 도메인을 등록해 주세요.</> : '기관 관리자에게 메일 도메인 등록을 요청해 주세요.'}
       </div>
     );
-  return <Mailbox address={st.address || ''} />;
+  return <Mailbox address={st.address || ''} start={folder || 'inbox'} />;
 }
 
-function Mailbox({ address }: { address: string }) {
-  const [folders, setFolders] = useState<Folder[]>([]);
-  const [folder, setFolder] = useState('inbox');
+function Mailbox({ address, start }: { address: string; start: string }) {
+  const [box, setBox] = useState(start);
   const [view, setView] = useState<View>({ k: 'list' });
   const [tick, setTick] = useState(0);
-  const reload = () => setTick((t) => t + 1);
-
-  useEffect(() => {
-    M.folders().then((f) => {
-      setFolders(f);
-      M.refreshUnread();
-    }, (e) => toast(errMsg(e)));
-  }, [tick]);
-
-  const fid = (role: string) => folders.find((f) => f.role === role)?.id || role;
-  const cur = folders.find((f) => f.id === folder || f.role === folder);
-
+  const reload = () => {
+    setTick((t) => t + 1);
+    M.refreshUnread();
+  };
+  const go = (k: string) => {
+    // 왼쪽 메뉴에 있는 메일함이면 메뉴를 바꾸고, 휴지통은 이 화면 안에서
+    if (k === 'trash') {
+      setBox('trash');
+      setView({ k: 'list' });
+    } else {
+      S.menu = 'mail:' + k;
+      render();
+    }
+  };
   return (
-    <div className="mail">
-      <aside className="mailside">
-        <button className="btn primary full" onClick={() => setView({ k: 'compose', d: empty() })}>
+    <div className="mailwrap">
+      <div className="mailhead">
+        <button className="btn primary" onClick={() => setView({ k: 'compose', d: empty() })}>
           메일 쓰기
         </button>
-        <div className="mailaddr" title="내 메일 주소">{address}</div>
-        <nav>
-          {folders.map((f) => (
-            <button key={f.id} className={'mf' + ((cur?.id === f.id && view.k !== 'compose') ? ' on' : '')} onClick={() => { setFolder(f.role || f.id); setView({ k: 'list' }); }}>
-              <span>{f.name}</span>
-              {f.unread && f.role !== 'sent' && f.role !== 'drafts' ? <b>{f.unread}</b> : <i>{f.total || ''}</i>}
-            </button>
-          ))}
-        </nav>
-      </aside>
+        <span className="mailaddr" title="내 메일 주소">{address}</span>
+        <span style={{ flex: 1 }} />
+        {box === 'trash' ? (
+          <button className="btn sm" onClick={() => { setBox(start); setView({ k: 'list' }); }}>← {M.ROLE_LABEL[start]}</button>
+        ) : (
+          <button className="btn sm" onClick={() => go('trash')}>휴지통</button>
+        )}
+      </div>
       <section className="mailmain">
         {view.k === 'compose' ? (
-          <Compose init={view.d} onDone={(sent) => { setView({ k: 'list' }); if (sent) { setFolder('sent'); reload(); } }} />
+          <Compose init={view.d} onDone={(sent) => { if (sent) go('sent'); else setView({ k: 'list' }); }} />
         ) : view.k === 'read' ? (
-          <Reader id={view.id} me={address} trashId={fid('trash')} onBack={() => { setView({ k: 'list' }); reload(); }} onCompose={(d) => setView({ k: 'compose', d })} />
+          <Reader id={view.id} me={address} onBack={() => { setView({ k: 'list' }); reload(); }} onCompose={(d) => setView({ k: 'compose', d })} />
         ) : (
-          <List key={folder} folder={folder} title={cur?.name || M.ROLE_LABEL[folder] || ''} sentBox={folder === 'sent' || cur?.role === 'sent'} tick={tick}
+          <List key={box} folder={box} title={M.ROLE_LABEL[box] || ''} sentBox={box === 'sent' || box === 'drafts'} tick={tick}
             onOpen={(id) => setView({ k: 'read', id })} onChanged={reload} />
         )}
       </section>
@@ -185,7 +186,7 @@ function quote(m: Message): string {
   return `\n\n-----Original Message-----\n보낸 사람: ${m.from.map(M.fullAddr).join(', ')}\n받는 사람: ${m.to.map(M.fullAddr).join(', ')}\n${m.cc.length ? '참조: ' + m.cc.map(M.fullAddr).join(', ') + '\n' : ''}날짜: ${M.fmtFull(m.receivedAt)}\n제목: ${m.subject}\n\n${textOf(m)}`;
 }
 
-function Reader({ id, me, onBack, onCompose }: { id: string; me: string; trashId: string; onBack: () => void; onCompose: (d: Draft) => void }) {
+function Reader({ id, me, onBack, onCompose }: { id: string; me: string; onBack: () => void; onCompose: (d: Draft) => void }) {
   const [m, setM] = useState<Message | null>(null);
   const [err, setErr] = useState('');
   useEffect(() => {
@@ -368,7 +369,7 @@ function Compose({ init, onDone }: { init: Draft; onDone: (sent: boolean) => voi
 /** 왼쪽 메뉴가 그려질 때 한 번, 그리고 1분마다 안 읽은 메일 수를 가져와요 */
 export function useMailUnread() {
   useEffect(() => {
-    if (!S.auth) return;
+    if (!S.auth || !hasFeature('mail')) return;
     M.refreshUnread();
     const t = setInterval(M.refreshUnread, 60000);
     return () => clearInterval(t);

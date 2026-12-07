@@ -25,6 +25,7 @@ public class SubscriptionController {
         subs.get(u.orgId()).ifPresent(s -> out.put("sub", ConsoleService.subMapPublic(s)));
         var us = subs.usage(u.orgId());
         out.put("usage", Map.of("users", us.users(), "storage", us.storage()));
+        out.put("features", subs.features(u.orgId()));
         out.put("plans", subs.plans().stream().filter(SubscriptionService.Plan::active).toList());
         return out;
     }

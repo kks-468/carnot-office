@@ -92,6 +92,7 @@ public class ConsoleService {
             m.put("adminEmail", r.adminEmail());
             m.put("lastLogin", r.lastLogin());
             m.put("usage", usageMap(usage.getOrDefault(r.id(), new Usage(0, 0))));
+            m.put("features", subs.features(r.id()));
             Sub s = subs.get(r.id()).orElse(null);
             if (s != null) {
                 m.put("sub", subMap(s));
@@ -111,6 +112,14 @@ public class ConsoleService {
         out.put("totals", Map.of("orgs", rows.size(), "active", active, "trial", trial, "blocked", blocked, "monthly", monthly,
             "users", usage.values().stream().mapToInt(Usage::users).sum(), "storage", usage.values().stream().mapToLong(Usage::storage).sum()));
         return out;
+    }
+
+    /** 구독 범위 (메일 · 연구단 관리 · 연구 관리) */
+    @Transactional
+    public void setFeatures(OperatorUser op, String orgId, List<String> features) {
+        subs.setFeatures(orgId, features);
+        records.audit("op:" + op.login(), orgId, "console.features", "org", orgId,
+            com.fasterxml.jackson.databind.node.JsonNodeFactory.instance.objectNode().put("features", String.join(",", subs.features(orgId))));
     }
 
     public record SubReq(String planId, Integer seats, Integer extra10gb, String status, LocalDate endsOn, String memo) {}

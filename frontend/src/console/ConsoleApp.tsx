@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react';
 import { api, probe, type ApiError } from '../platform/api';
 import BRAND from '../assets/brand-office.webp';
-import { bytes, dday, limitOf, monthlyOf, pctOf, statusChip, won, type Plan, type Sub, type Usage } from '../billing/format';
+import { FEATURES, bytes, dday, limitOf, monthlyOf, pctOf, statusChip, won, type Plan, type Sub, type Usage } from '../billing/format';
 
 type Org = {
   id: string;
@@ -16,7 +16,9 @@ type Org = {
   lastLogin?: string;
   usage: Usage;
   sub?: Sub;
+  features?: string[];
 };
+
 type Overview = { orgs: Org[]; plans: Plan[]; totals: { orgs: number; active: number; trial: number; blocked: number; monthly: number; users: number; storage: number } };
 type Payment = { id: number; paidOn: string; amount: number; periodFrom?: string; periodTo?: string; method?: string; memo?: string; createdBy?: string };
 type Audit = { at: string; by: string; action: string; kind?: string; id?: string };
@@ -27,6 +29,8 @@ const day = (s?: string) => (s ? s.slice(0, 10) : '-');
 const ACTION: Record<string, string> = {
   'console.subscription': '구독 변경 (운영자)',
   'console.payment': '결제 기록 (운영자)',
+  'console.features': '구독 범위 변경 (운영자)',
+  'mail.box': '메일함 만들기',
   'signup.org': '기관 가입',
   'signup.join': '직원 가입 신청',
   'account.create': '직원 계정 만들기',
@@ -104,6 +108,19 @@ function OrgPanel({ org, plans, onClose, onSaved }: { org: Org; plans: Plan[]; o
   });
   const [err, setErr] = useState('');
   const [ok, setOk] = useState('');
+  const [feat, setFeat] = useState<string[]>(org.features || FEATURES.map((x) => x[0]));
+  const saveFeat = async () => {
+    setErr('');
+    setOk('');
+    try {
+      await api(`/api/console/orgs/${org.id}/features`, { method: 'PUT', body: { features: feat } });
+      setOk('구독 범위를 저장했어요. 그 회사 직원은 다음에 화면을 열 때부터 고른 기능만 보여요.');
+      onSaved();
+      load();
+    } catch (x) {
+      setErr(msg(x));
+    }
+  };
   const [pays, setPays] = useState<Payment[]>([]);
   const [audit, setAudit] = useState<Audit[]>([]);
   const today = new Date().toISOString().slice(0, 10);
@@ -188,6 +205,28 @@ function OrgPanel({ org, plans, onClose, onSaved }: { org: Org; plans: Plan[]; o
         </div>
         {err ? <div className="notice warn">{err}</div> : null}
         {ok ? <div className="notice">{ok}</div> : null}
+
+        <section className="card">
+          <h3 className="h3">구독 범위</h3>
+          <p className="small muted" style={{ margin: '0 0 8px' }}>
+            고른 기능만 그 회사 메뉴에 보여요. 업무지원(전자결재·업무보고·회사일정)과 기관설정은 언제나 들어가요.
+          </p>
+          <div className="featpick">
+            {FEATURES.map(([k, n, d]) => (
+              <label key={k} className={'featopt' + (feat.includes(k) ? ' on' : '')}>
+                <input type="checkbox" checked={feat.includes(k)} onChange={() => setFeat(feat.includes(k) ? feat.filter((x) => x !== k) : [...feat, k])} />
+                <span>
+                  <b>{n}</b>
+                  <span className="small muted">{d}</span>
+                </span>
+              </label>
+            ))}
+          </div>
+          <button type="button" className="btn primary" style={{ marginTop: 10 }} onClick={saveFeat} disabled={!s}>
+            구독 범위 저장
+          </button>
+          {!s ? <span className="small muted"> 구독을 먼저 저장해 주세요.</span> : null}
+        </section>
 
         <form className="card" onSubmit={save}>
           <h3 className="h3">구독</h3>
@@ -530,6 +569,12 @@ function Orgs({ data, onOpen }: { data: Overview; onOpen: (o: Org) => void }) {
                       {s ? (
                         <>
                           {s.planName} <span className={`chip ${statusChip(s.effective)}`}>{s.effective}</span>
+                          <div className="featchips">
+                            {FEATURES.filter(([k]) => (o.features || []).includes(k)).map(([k, n]) => (
+                              <span key={k} className="fchip">{n}</span>
+                            ))}
+                            {(o.features || []).length === 0 ? <span className="fchip off">업무지원만</span> : null}
+                          </div>
                         </>
                       ) : (
                         <span className="chip bad">구독 없음</span>

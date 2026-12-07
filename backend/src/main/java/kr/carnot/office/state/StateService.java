@@ -32,8 +32,10 @@ public class StateService {
     private final UserRepository users;
     private final JdbcClient db;
     private final ObjectMapper om;
+    private final kr.carnot.office.billing.SubscriptionService subs;
 
-    public StateService(RecordRepository records, UserRepository users, JdbcClient db, ObjectMapper om) {
+    public StateService(RecordRepository records, UserRepository users, JdbcClient db, ObjectMapper om, kr.carnot.office.billing.SubscriptionService subs) {
+        this.subs = subs;
         this.records = records;
         this.users = users;
         this.db = db;
@@ -214,6 +216,8 @@ public class StateService {
         meNode.put("orgId", me);
         meNode.put("admin", u.admin());
         meNode.put("canPay", canPay);
+        var feats = meNode.putArray("features");
+        subs.features(me).forEach(feats::add);
         return out;
     }
 

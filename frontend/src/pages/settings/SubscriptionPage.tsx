@@ -4,9 +4,11 @@ import { S, useS } from '../../core/state';
 import { Meter, PageHead } from '../../ui/primitives';
 import { api, type ApiError } from '../../platform/api';
 import { server } from '../../platform/sync';
+import { features } from '../../platform/features';
+import { FEATURES } from '../../billing/format';
 import { bytes, dday, pctOf, statusChip, won, type Plan, type Sub, type Usage } from '../../billing/format';
 
-type Data = { sub?: Sub; usage: Usage; plans: Plan[] };
+type Data = { sub?: Sub; usage: Usage; plans: Plan[]; features?: string[] };
 
 /** 시연 모드에서 보여 줄 예시 */
 function demoData(): Data {
@@ -105,6 +107,23 @@ export function SubscriptionPage() {
           </section>
         </>
       )}
+      <section className="card">
+        <h3 className="h3">구독 범위</h3>
+        <p className="small muted" style={{ margin: '0 0 8px' }}>업무지원(전자결재·업무보고·회사일정)과 기관설정은 언제나 써요. 범위를 바꾸려면 고객센터로 요청해 주세요.</p>
+        <div className="featpick">
+          {FEATURES.map(([k, n, desc]) => {
+            const on = (d.features ?? features()).includes(k);
+            return (
+              <div key={k} className={'featopt' + (on ? ' on' : '')}>
+                <span>
+                  <b>{n} {on ? <span className="chip good">사용 중</span> : <span className="chip">구독 안 함</span>}</b>
+                  <span className="small muted">{desc}</span>
+                </span>
+              </div>
+            );
+          })}
+        </div>
+      </section>
       <section className="card">
         <h3 className="h3">요금제 안내</h3>
         <div className="tw">

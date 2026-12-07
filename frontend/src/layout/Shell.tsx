@@ -9,6 +9,7 @@ import { Btn, Nav } from '../ui/primitives';
 import { Footer } from './Footer';
 import { MainBody } from './MainBody';
 import { useMailUnread } from '../mail/MailPage';
+import { menuAllowed } from '../platform/features';
 
 export function Shell() {
   const S = useS();
@@ -20,8 +21,13 @@ export function Shell() {
     S.projects
       .filter((p: any) => isLead(p) && !p.archived && p.consortium && (p.phase === '제안') === (ph === 'teamProp'))
       .reduce((n: number, p: any) => n + p.parts.filter((q: any) => q.status === '신청 중').length, 0);
-  const menus = (MENUS as [string, string][]).filter((x) => (x[0] !== 'staff' || canPay()) && (!['acl', 'sub', 'mailset'].includes(x[0]) || isOrgAdmin())).map((x) =>
-    x[0] === 'mail' && S.mailUnread
+  const allowed = (MENUS as [string, string][]).filter(
+    (x) => x[0] === '-' || ((x[0] !== 'staff' || canPay()) && (!['acl', 'sub', 'mailset'].includes(x[0]) || isOrgAdmin()) && menuAllowed(x[0])),
+  );
+  // 안에 남은 메뉴가 없는 묶음 이름(메일·연구단 관리 등)은 빼요
+  const visible = allowed.filter((x, i) => x[0] !== '-' || (allowed[i + 1] && allowed[i + 1][0] !== '-'));
+  const menus = visible.map((x) =>
+    x[0] === 'mail:inbox' && S.mailUnread
       ? [x[0], x[1], <span className="soon">{S.mailUnread}</span>]
       : x[0] === 'approval' && pend
       ? [x[0], x[1], <span className="soon">{pend}</span>]
