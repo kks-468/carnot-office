@@ -1,0 +1,124 @@
+package kr.carnot.office.mail;
+
+import java.nio.charset.StandardCharsets;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import kr.carnot.office.common.ApiException;
+import kr.carnot.office.security.CurrentUser;
+import org.springframework.http.ContentDisposition;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.*;
+
+/** 메일 API. 직원은 자기 메일함만, 도메인 등록은 기관 관리자만 해요. */
+@RestController
+@RequestMapping("/api/mail")
+public class MailController {
+    private final MailService mail;
+    private final MailAdmin admin;
+
+    public MailController(MailService mail, MailAdmin admin) {
+        this.mail = mail;
+        this.admin = admin;
+    }
+
+    @GetMapping("/status")
+    public Map<String, Object> status(@AuthenticationPrincipal CurrentUser u) {
+        return mail.status(u);
+    }
+
+    @GetMapping("/unread")
+    public Map<String, Object> unread(@AuthenticationPrincipal CurrentUser u) {
+        return Map.of("count", mail.unread(u));
+    }
+
+    @GetMapping("/folders")
+    public List<Map<String, Object>> folders(@AuthenticationPrincipal CurrentUser u) {
+        return mail.folders(u);
+    }
+
+    @GetMapping("/messages")
+    public Map<String, Object> list(@AuthenticationPrincipal CurrentUser u, @RequestParam(required = false) String folder,
+                                    @RequestParam(required = false) String q, @RequestParam(defaultValue = "0") int page) {
+        return mail.list(u, folder, q, page);
+    }
+
+    @GetMapping("/messages/{id}")
+    public Map<String, Object> get(@AuthenticationPrincipal CurrentUser u, @PathVariable String id) {
+        return mail.get(u, id);
+    }
+
+    record SeenReq(boolean seen) {}
+
+    @PostMapping("/messages/{id}/seen")
+    public ResponseEntity<Void> seen(@AuthenticationPrincipal CurrentUser u, @PathVariable String id, @RequestBody SeenReq r) {
+        mail.seen(u, id, r.seen());
+        return ResponseEntity.noContent().build();
+    }
+
+    record IdsReq(List<String> ids) {}
+
+    @PostMapping("/trash")
+    public ResponseEntity<Void> trash(@AuthenticationPrincipal CurrentUser u, @RequestBody IdsReq r) {
+        if (r.ids() == null || r.ids().isEmpty()) throw ApiException.bad("지울 메일을 골라 주세요.");
+        mail.trash(u, r.ids());
+        return ResponseEntity.noContent().build();
+    }
+
+    @PostMapping("/send")
+    public Map<String, Object> send(@AuthenticationPrincipal CurrentUser u, @RequestBody MailService.SendReq r) {
+        return mail.send(u, r);
+    }
+
+    @GetMapping("/blob/{blobId}")
+    public ResponseEntity<byte[]> blob(@AuthenticationPrincipal CurrentUser u, @PathVariable String blobId,
+                                       @RequestParam(defaultValue = "file") String name, @RequestParam(defaultValue = "application/octet-stream") String type) {
+        byte[] b = mail.blob(u, blobId, name, type);
+        MediaType mt;
+        try {
+            mt = MediaType.parseMediaType(type);
+        } catch (Exception e) {
+            mt = MediaType.APPLICATION_OCTET_STREAM;
+        }
+        return ResponseEntity.ok().contentType(mt)
+            .header(HttpHeaders.CONTENT_DISPOSITION, ContentDisposition.attachment().filename(name, StandardCharsets.UTF_8).build().toString())
+            .header("X-Content-Type-Options", "nosniff").body(b);
+    }
+
+    /** 우리 회사 주소록 */
+    @GetMapping("/directory")
+    public List<Map<String, String>> directory(@AuthenticationPrincipal CurrentUser u) {
+        return admin.directory(u.orgId());
+    }
+
+    // ── 기관 관리자: 회사 도메인 ─────────────────────────────
+
+    @GetMapping("/domain")
+    public Map<String, Object> domain(@AuthenticationPrincipal CurrentUser u) {
+        mustAdmin(u);
+        Map<String, Object> m = new LinkedHashMap<>();
+        m.put("enabled", admin.enabled());
+        if (!admin.enabled()) return m;
+        m.put("host", admin.host());
+        var d = admin.domainOf(u.orgId());
+        m.put("domain", d.map(MailAdmin.Domain::domain).orElse(null));
+        m.put("records", d.map(admin::dns).orElse(List.of()));
+        return m;
+    }
+
+    record DomainReq(String domain) {}
+
+    @PutMapping("/domain")
+    public Map<String, Object> setDomain(@AuthenticationPrincipal CurrentUser u, @RequestBody DomainReq r) {
+        mustAdmin(u);
+        admin.setDomain(u.orgId(), r.domain());
+        return domain(u);
+    }
+
+    private static void mustAdmin(CurrentUser u) {
+        if (!u.admin()) throw ApiException.forbidden("기관 관리자만 할 수 있어요.");
+    }
+}

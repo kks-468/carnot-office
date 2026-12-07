@@ -24,8 +24,11 @@ public class AccountService {
     private final ObjectMapper om;
     private final Mailer mailer;
     private final kr.carnot.office.billing.SubscriptionService subs;
+    private final kr.carnot.office.mail.MailAdmin mail;
 
-    public AccountService(UserRepository users, RecordRepository records, PasswordEncoder enc, ObjectMapper om, Mailer mailer, kr.carnot.office.billing.SubscriptionService subs) {
+    public AccountService(UserRepository users, RecordRepository records, PasswordEncoder enc, ObjectMapper om, Mailer mailer, kr.carnot.office.billing.SubscriptionService subs,
+                          kr.carnot.office.mail.MailAdmin mail) {
+        this.mail = mail;
         this.subs = subs;
         this.users = users;
         this.records = records;
@@ -63,6 +66,7 @@ public class AccountService {
         String email = text(person, "email");
         users.insert(id, me.orgId(), login, email.isEmpty() ? null : email, null, enc.encode(temp), OffsetDateTime.now().plusDays(14), UserRow.INVITED, false);
         records.audit(me.personId(), me.orgId(), "account.create", "person", id, null);
+        mail.provisionQuietly(id, me.orgId());
         if (!email.isEmpty()) mailer.send(email, "[Carnot office] 계정이 만들어졌어요",
             name + "님, 계정이 만들어졌어요.\n아이디: " + login + "\n임시 비밀번호: " + temp + "\n회사 주소에서 이 아이디와 임시 비밀번호로 로그인하면 새 비밀번호를 정해요. (14일 안에)");
         ObjectNode out = p.deepCopy();

@@ -16,6 +16,8 @@ import { StaffPage } from '../pages/staff/StaffPage';
 import { AclSettings } from '../pages/settings/AclSettings';
 import { SubscriptionPage } from '../pages/settings/SubscriptionPage';
 import { canPay } from '../core/acl';
+import { MailPage } from '../mail/MailPage';
+import { MailSettings } from '../mail/MailSettings';
 
 const PAGES: Record<string, () => JSX.Element> = {
   home: HomePage,
@@ -30,6 +32,8 @@ const PAGES: Record<string, () => JSX.Element> = {
   staff: StaffPage,
   acl: AclSettings,
   sub: SubscriptionPage,
+  mail: MailPage,
+  mailset: MailSettings,
 };
 
 export function MainBody() {

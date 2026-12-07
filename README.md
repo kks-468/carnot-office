@@ -113,6 +113,7 @@ security/  세션 쿠키 + CSRF + CSP, 계정이 멈추면 바로 로그아웃
 demo/      시연 데이터 넣기 (DEMO_SEED=true일 때만)
 billing/   구독·용량: 요금 계산, 계약 인원·저장 공간 한도, 중지된 회사 막기
 console/   운영자 콘솔 API (/api/console) — Carnot 운영자 계정만
+mail/      자체 메일: 메일 서버(Stalwart)와 JMAP(HTTPS)으로 연결, 회사 도메인·직원 메일함
 ```
 
 ### 데이터와 권한
@@ -170,11 +171,22 @@ Carnot 운영팀이 고객사를 관리하는 화면이에요. 주소는 `https:
 운영자 계정은 환경 변수로 처음 한 번 만들어요: `OPERATOR_LOGIN`, `OPERATOR_PASSWORD`(10자 이상 권장), `OPERATOR_NAME`.
 둘 다 비어 있고 `DEMO_SEED=true`이면 시연용 `carnot / demo1234`가 생겨요 — 운영에서는 꼭 바꾸세요. 로그인한 뒤 콘솔 오른쪽 위 **비밀번호**로 바꿀 수 있어요.
 
+## 메일 (`아이디@회사도메인`)
+
+왼쪽 메뉴 **메일**에서 받은메일함·보낸메일함·임시보관함·스팸메일함·휴지통을 보고, 메일 쓰기·답장·전체 답장·전달(첨부 포함, 합쳐서 20MB)을 해요. 안 읽은 메일 수는 메뉴 옆에 1분마다 새로 표시돼요.
+기관 관리자는 **기관설정 → 메일 설정**에서 회사 도메인을 한 번 등록하고, 화면에 나온 DNS 값(MX·SPF·DKIM·DMARC)을 도메인 업체에 넣어요.
+
+- 메일은 별도 메일 서버(Stalwart)가 주고받고, 카르노오피스는 HTTPS(JMAP)로만 연결해요. 설치 방법은 [`deploy/mail/README.md`](deploy/mail/README.md).
+- 환경 변수: `MAILSRV_URL`, `MAILSRV_ADMIN`, `MAILSRV_PASSWORD`, `MAILSRV_KEY`(16자 이상, 바꾸지 마세요), `MAILSRV_HOST`. 비워 두면 메일 메뉴에 '연결 안 됨' 안내만 나와요.
+- 받은 HTML 메일은 DOMPurify로 거르고 스크립트가 돌지 않는 틀(iframe sandbox)에 보여 줘요.
+- 시연 모드에서는 예시 메일함으로 동작해요 (같은 회사 시연 계정끼리 보내면 받은메일함에 들어가요).
+
 ## 확인 방법
 
 ```bash
 cd frontend && npm run build              # 타입 검사 + 빌드
 cd backend && ./gradlew test              # 권한 규칙·흐름 테스트 (PostgreSQL carnot_test 필요)
+# 메일 주고받기 시험: 메일 서버가 있을 때만 MAILSRV_TEST_URL·MAILSRV_TEST_ADMIN·MAILSRV_TEST_PASSWORD 를 주고 실행
 ```
 
 `backend` 테스트 DB 주소는 `CARNOT_TEST_DB_URL`로 바꿀 수 있어요 (기본 `jdbc:postgresql://localhost:5432/carnot_test`).
@@ -192,6 +204,6 @@ cd backend && ./gradlew test              # 권한 규칙·흐름 테스트 (Pos
 - 첨부 파일을 DB 대신 S3 호환 저장소로 (지금은 문서 안에 들어가요)
 - 같은 문서를 두 사람이 동시에 고칠 때 충돌 알림 (지금은 나중에 저장한 쪽이 남아요. `records.version`을 쓰면 돼요)
 - 대학 통합인증(SSO: OIDC·SAML) 연결
-- 메일 (추가 개발): ① 기관이 쓰는 메일(IMAP·SMTP) 연결 → ③ 자체 메일 서버 + 도메인 연결(`아이디@회사도메인` 자동 생성). 화면·발송 기능은 공통으로 만들어 둘 다 쓰게
+- 메일 다음 단계: 계정 사용 중지 시 메일함도 멈추기, 메일 용량을 구독 저장 공간에 합치기, 서명·자동 응답, 받은 첨부를 증빙·자료실로 저장, 기존 메일(IMAP) 연결
 - 결제 자동화 (카드 정기 결제·세금계산서) — 지금은 운영자가 결제 기록을 손으로 적어요
 - `core/*.js`를 TypeScript로 차례로 옮기며 타입 붙이기

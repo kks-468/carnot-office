@@ -19,5 +19,15 @@ services:
         value: "true"
       - key: DEMO_SEED     # 시험용 시연 데이터. 실제 데이터를 넣기 전에 false로 바꾸세요.
         value: "true"
+      - key: MAILSRV_URL      # 메일 서버 (deploy/mail/README.md). 비워 두면 메일 메뉴에 '연결 안 됨'만 보여요
+        sync: false
+      - key: MAILSRV_ADMIN
+        sync: false
+      - key: MAILSRV_PASSWORD
+        sync: false
+      - key: MAILSRV_KEY
+        sync: false
+      - key: MAILSRV_HOST
+        sync: false
       - key: JAVA_TOOL_OPTIONS   # 무료(512MB) 인스턴스에서 메모리를 아껴 써요
         value: "-XX:MaxRAMPercentage=70 -XX:+UseSerialGC -Xss512k"

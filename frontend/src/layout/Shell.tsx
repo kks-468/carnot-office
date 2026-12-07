@@ -8,18 +8,22 @@ import { apvList } from '../core/approval';
 import { Btn, Nav } from '../ui/primitives';
 import { Footer } from './Footer';
 import { MainBody } from './MainBody';
+import { useMailUnread } from '../mail/MailPage';
 
 export function Shell() {
   const S = useS();
   const o = S.orgs[S.view];
   const m = me();
   const pend = apvList('wait').length;
+  useMailUnread();
   const treqOf = (ph: string) =>
     S.projects
       .filter((p: any) => isLead(p) && !p.archived && p.consortium && (p.phase === '제안') === (ph === 'teamProp'))
       .reduce((n: number, p: any) => n + p.parts.filter((q: any) => q.status === '신청 중').length, 0);
-  const menus = (MENUS as [string, string][]).filter((x) => (x[0] !== 'staff' || canPay()) && (!['acl', 'sub'].includes(x[0]) || isOrgAdmin())).map((x) =>
-    x[0] === 'approval' && pend
+  const menus = (MENUS as [string, string][]).filter((x) => (x[0] !== 'staff' || canPay()) && (!['acl', 'sub', 'mailset'].includes(x[0]) || isOrgAdmin())).map((x) =>
+    x[0] === 'mail' && S.mailUnread
+      ? [x[0], x[1], <span className="soon">{S.mailUnread}</span>]
+      : x[0] === 'approval' && pend
       ? [x[0], x[1], <span className="soon">{pend}</span>]
       : (x[0] === 'team' || x[0] === 'teamProp') && treqOf(x[0])
         ? [x[0], x[1], <span className="soon">{treqOf(x[0])}</span>]
