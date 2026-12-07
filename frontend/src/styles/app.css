@@ -609,3 +609,6 @@ tr.inqdetail td{background:var(--sunk)}
   .lp-feat.alt .lp-feat-text{order:0}.lp-feat.alt .lp-feat-shot{order:0}
   .lp-toc{padding-block:60px 0}
 }
+.filepick{display:flex;gap:8px;align-items:center;cursor:pointer;min-height:38px;flex-wrap:wrap}
+.filepick input[type=file]{position:absolute;width:1px;height:1px;opacity:0}
+.filepick:focus-within .btn{outline:2px solid var(--accent);outline-offset:2px}

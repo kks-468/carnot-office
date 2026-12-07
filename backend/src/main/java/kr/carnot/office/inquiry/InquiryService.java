@@ -14,11 +14,19 @@ public class InquiryService {
     static final Pattern MAIL = Pattern.compile("^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$");
     public static final List<String> STATUSES = List.of("새 문의", "연락함", "개설함", "보류");
 
+    public record BizFile(String name, String type, String data) {}
+
     public record Req(String orgName, String orgType, String contactName, String phone, String email, Integer usersEst, List<String> features, String message,
-                      boolean agree, String website) {}
+                      boolean agree, String website, String bizNumber, BizFile bizFile) {}
+
+    static final long MAX_FILE = 10L * 1024 * 1024;
+    static final List<String> FILE_TYPES = List.of("application/pdf", "image/jpeg", "image/png");
+
+    public record File(String name, String type, byte[] data) {}
 
     public record Row(long id, String orgName, String orgType, String contactName, String phone, String email, Integer usersEst, String features, String message,
-                      String status, String opMemo, String orgId, OffsetDateTime createdAt, OffsetDateTime updatedAt) {}
+                      String status, String opMemo, String orgId, OffsetDateTime createdAt, OffsetDateTime updatedAt,
+                      String bizNumber, String bizFileName) {}
 
     private final JdbcClient db;
 
@@ -42,6 +50,19 @@ public class InquiryService {
         if (name.isEmpty()) throw ApiException.bad("담당자 이름을 입력해 주세요.");
         if (!MAIL.matcher(email).matches()) throw ApiException.bad("이메일을 확인해 주세요.");
         if (!r.agree()) throw ApiException.bad("개인정보 수집·이용에 동의해 주세요.");
+        String biz = r.bizNumber() == null ? "" : r.bizNumber().replaceAll("[^0-9]", "");
+        if (biz.length() != 10) throw ApiException.bad("사업자등록번호 10자리를 입력해 주세요.");
+        if (r.bizFile() == null || r.bizFile().data() == null || r.bizFile().data().isBlank()) throw ApiException.bad("사업자등록증을 첨부해 주세요.");
+        String ftype = r.bizFile().type() == null ? "" : r.bizFile().type().toLowerCase();
+        if (!FILE_TYPES.contains(ftype)) throw ApiException.bad("사업자등록증은 PDF·JPG·PNG 파일만 올릴 수 있어요.");
+        byte[] file;
+        try {
+            file = java.util.Base64.getDecoder().decode(r.bizFile().data().replaceFirst("^data:[^,]*,", ""));
+        } catch (IllegalArgumentException e) {
+            throw ApiException.bad("사업자등록증 파일을 읽지 못했어요.");
+        }
+        if (file.length == 0 || file.length > MAX_FILE) throw ApiException.bad("사업자등록증 파일은 10MB까지 올릴 수 있어요.");
+        String fname = t(r.bizFile().name(), 200, "파일 이름").replaceAll("[\\\\/\\r\\n\\x00]", "_");
         Integer users = r.usersEst();
         if (users != null && (users < 1 || users > 100000)) throw ApiException.bad("사용 인원을 확인해 주세요.");
         // 같은 곳에서 한 시간에 5건까지
@@ -49,19 +70,28 @@ public class InquiryService {
         if (recent >= 5) throw new ApiException(HttpStatus.TOO_MANY_REQUESTS, "slow", "문의가 많아요. 잠시 뒤 다시 남겨 주세요.");
         String feats = r.features() == null ? "" : String.join(",", r.features().stream().filter(List.of("mail", "consortium", "research")::contains).toList());
         db.sql("""
-            INSERT INTO inquiries (org_name, org_type, contact_name, phone, email, users_est, features, message, ip)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)""")
+            INSERT INTO inquiries (org_name, org_type, contact_name, phone, email, users_est, features, message, ip, biz_number, biz_file_name, biz_file_type, biz_file)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""")
             .param(org).param(t(r.orgType(), 30, "기관 종류")).param(name).param(t(r.phone(), 30, "연락처")).param(email)
-            .param(users).param(feats).param(t(r.message(), 3000, "문의 내용")).param(ip).update();
+            .param(users).param(feats).param(t(r.message(), 3000, "문의 내용")).param(ip)
+            .param(biz).param(fname.isEmpty() ? "사업자등록증" : fname).param(ftype).param(file).update();
     }
 
     public List<Row> list() {
         return db.sql("""
-            SELECT id, org_name, org_type, contact_name, phone, email, users_est, features, message, status, op_memo, org_id, created_at, updated_at
+            SELECT id, org_name, org_type, contact_name, phone, email, users_est, features, message, status, op_memo, org_id, created_at, updated_at,
+                   biz_number, biz_file_name
             FROM inquiries ORDER BY created_at DESC LIMIT 500""")
             .query((rs, i) -> new Row(rs.getLong(1), rs.getString(2), rs.getString(3), rs.getString(4), rs.getString(5), rs.getString(6),
                 (Integer) rs.getObject(7), rs.getString(8), rs.getString(9), rs.getString(10), rs.getString(11), rs.getString(12),
-                rs.getObject(13, OffsetDateTime.class), rs.getObject(14, OffsetDateTime.class))).list();
+                rs.getObject(13, OffsetDateTime.class), rs.getObject(14, OffsetDateTime.class), rs.getString(15), rs.getString(16))).list();
+    }
+
+    /** 사업자등록증 파일 (운영자만) */
+    public File bizFile(long id) {
+        return db.sql("SELECT biz_file_name, biz_file_type, biz_file FROM inquiries WHERE id = ? AND biz_file IS NOT NULL").param(id)
+            .query((rs, i) -> new File(rs.getString(1), rs.getString(2), rs.getBytes(3))).optional()
+            .orElseThrow(() -> ApiException.notFound("첨부 파일이 없어요."));
     }
 
     public long countNew() {

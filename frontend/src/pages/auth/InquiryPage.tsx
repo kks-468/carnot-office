@@ -6,6 +6,12 @@ import { server } from '../../platform/sync';
 import { FEATURES } from '../../billing/format';
 import { AuthBox } from './AuthParts';
 
+/** 사업자등록번호를 000-00-00000 모양으로 */
+const bizFmt = (v: string) => {
+  const d = v.replace(/\D/g, '').slice(0, 10);
+  return d.length <= 3 ? d : d.length <= 5 ? `${d.slice(0, 3)}-${d.slice(3)}` : `${d.slice(0, 3)}-${d.slice(3, 5)}-${d.slice(5)}`;
+};
+
 const back = () => {
   S.inquiry = false;
   render();
@@ -13,8 +19,20 @@ const back = () => {
 };
 
 export function InquiryPage() {
-  const [f, setF] = useState({ orgName: '', orgType: '대학', contactName: '', phone: '', email: '', usersEst: '', features: FEATURES.map((x) => x[0]), message: '', agree: false, website: '' });
+  const [f, setF] = useState({ bizNumber: '', orgName: '', orgType: '대학', contactName: '', phone: '', email: '', usersEst: '', features: FEATURES.map((x) => x[0]), message: '', agree: false, website: '' });
   const [err, setErr] = useState('');
+  const [file, setFile] = useState<{ name: string; type: string; data: string; size: number } | null>(null);
+  /** 사업자등록증 파일 읽기 (PDF·JPG·PNG, 10MB까지) */
+  const pickFile = (fl: FileList | null) => {
+    const x = fl?.[0];
+    if (!x) return;
+    if (!['application/pdf', 'image/jpeg', 'image/png'].includes(x.type)) return setErr('사업자등록증은 PDF·JPG·PNG 파일만 올릴 수 있어요.');
+    if (x.size > 10 * 1024 * 1024) return setErr('사업자등록증 파일은 10MB까지 올릴 수 있어요.');
+    setErr('');
+    const rd = new FileReader();
+    rd.onload = () => setFile({ name: x.name, type: x.type, size: x.size, data: String(rd.result).replace(/^data:[^,]*,/, '') });
+    rd.readAsDataURL(x);
+  };
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState(false);
   const set = (k: string, v: unknown) => setF((x) => ({ ...x, [k]: v }));
@@ -22,12 +40,14 @@ export function InquiryPage() {
     e.preventDefault();
     setErr('');
     if (!f.orgName.trim()) return setErr('기관명을 입력해 주세요.');
+    if (f.bizNumber.replace(/\D/g, '').length !== 10) return setErr('사업자등록번호 10자리를 입력해 주세요.');
+    if (!file) return setErr('사업자등록증을 첨부해 주세요.');
     if (!f.contactName.trim()) return setErr('담당자 이름을 입력해 주세요.');
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(f.email.trim())) return setErr('이메일을 확인해 주세요.');
     if (!f.agree) return setErr('개인정보 수집·이용에 동의해 주세요.');
     setBusy(true);
     try {
-      if (server.on) await api('/api/public/inquiries', { body: { ...f, usersEst: f.usersEst ? +f.usersEst : null } });
+      if (server.on) await api('/api/public/inquiries', { body: { ...f, usersEst: f.usersEst ? +f.usersEst : null, bizFile: file && { name: file.name, type: file.type, data: file.data } } });
       setDone(true);
     } catch (x: any) {
       setErr(x?.message || '잠시 뒤 다시 남겨 주세요.');
@@ -61,6 +81,16 @@ export function InquiryPage() {
           <label className="fld"><span>기관 종류</span>
             <select value={f.orgType} onChange={(e) => set('orgType', e.target.value)}>{['대학', '기업', '연구소', '기타'].map((x) => <option key={x}>{x}</option>)}</select>
           </label>
+          <label className="fld"><span>사업자등록번호 *</span>
+            <input type="text" inputMode="numeric" value={f.bizNumber} onChange={(e) => set('bizNumber', bizFmt(e.target.value))} placeholder="000-00-00000" maxLength={12} />
+          </label>
+          <div className="fld"><span>사업자등록증 *</span>
+            <label className="filepick">
+              <input type="file" accept="application/pdf,image/jpeg,image/png" onChange={(e) => { pickFile(e.target.files); e.target.value = ''; }} />
+              <span className="btn sm">파일 고르기</span>
+              <span className={file ? 'small' : 'small muted'}>{file ? `${file.name} (${Math.max(1, Math.round(file.size / 1024))}KB)` : 'PDF·JPG·PNG, 10MB까지'}</span>
+            </label>
+          </div>
           <label className="fld"><span>담당자 이름 *</span><input type="text" value={f.contactName} onChange={(e) => set('contactName', e.target.value)} maxLength={50} /></label>
           <label className="fld"><span>연락처</span><input type="tel" value={f.phone} onChange={(e) => set('phone', e.target.value)} placeholder="010-0000-0000" maxLength={30} /></label>
           <label className="fld"><span>이메일 *</span><input type="email" value={f.email} onChange={(e) => set('email', e.target.value)} placeholder="name@company.com" maxLength={120} /></label>
@@ -87,7 +117,7 @@ export function InquiryPage() {
         <label className="check" style={{ marginTop: 12 }}>
           <input type="checkbox" checked={f.agree} onChange={(e) => set('agree', e.target.checked)} />
           <span className="small">
-            (필수) 상담을 위해 기관명·담당자 이름·연락처·이메일을 수집하고, 상담이 끝나면 1년 뒤 지우는 데 동의해요.
+            (필수) 상담을 위해 기관명·사업자등록번호·사업자등록증·담당자 이름·연락처·이메일을 수집하고, 상담이 끝나면 1년 뒤 지우는 데 동의해요.
           </span>
         </label>
         {err ? <div className="err" style={{ marginTop: 8 }}>{err}</div> : null}

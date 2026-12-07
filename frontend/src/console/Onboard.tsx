@@ -8,13 +8,14 @@ const FNAME: Record<string, string> = Object.fromEntries(FEATURES.map(([k, n]) =
 
 export type Inquiry = {
   id: number; orgName: string; orgType?: string; contactName: string; phone?: string; email: string; usersEst?: number; features?: string;
-  message?: string; status: string; opMemo?: string; orgId?: string; createdAt: string;
+  message?: string; status: string; opMemo?: string; orgId?: string; createdAt: string; bizNumber?: string; bizFileName?: string;
 };
 const when = (iso: string) => {
   const d = new Date(iso);
   const p = (n: number) => String(n).padStart(2, '0');
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
 };
+const bizFmt = (d: string) => (d.length === 10 ? `${d.slice(0, 3)}-${d.slice(3, 5)}-${d.slice(5)}` : d);
 const ISTATUS = ['새 문의', '연락함', '개설함', '보류'];
 const ichip = (s: string) => (s === '새 문의' ? 'warn' : s === '개설함' ? 'good' : s === '보류' ? '' : 'info');
 
@@ -72,7 +73,7 @@ export function Inquiries({ onOpenOrg, onChanged }: { onOpenOrg: (q: Inquiry) =>
               <>
                 <tr key={q.id} className="click" onClick={() => setSel(sel === q.id ? null : q.id)}>
                   <td className="num small">{when(q.createdAt)}</td>
-                  <td><b>{q.orgName}</b><br /><span className="small muted">{q.orgType || '-'}</span></td>
+                  <td><b>{q.orgName}</b><br /><span className="small muted">{q.orgType || '-'}{q.bizNumber ? ` · ${bizFmt(q.bizNumber)}` : ''}</span></td>
                   <td>{q.contactName}<br /><span className="small muted">{q.email} · {q.phone || '-'}</span></td>
                   <td className="num">{q.usersEst ? `${q.usersEst}명` : '-'}</td>
                   <td>
@@ -90,6 +91,12 @@ export function Inquiries({ onOpenOrg, onChanged }: { onOpenOrg: (q: Inquiry) =>
                     <td colSpan={7}>
                       <div className="grid2">
                         <div>
+                          {q.bizFileName ? (
+                            <p className="small" style={{ margin: '0 0 10px' }}>
+                              <b>사업자등록증</b>{' '}
+                              <a href={`/api/console/inquiries/${q.id}/biz-file`} target="_blank" rel="noopener noreferrer">{q.bizFileName} 열기</a>
+                            </p>
+                          ) : null}
                           <b className="small">문의 내용</b>
                           <p className="mtext small" style={{ marginTop: 4 }}>{q.message || '(내용 없음)'}</p>
                         </div>
@@ -130,7 +137,7 @@ type Opened = { orgId: string; code: string; adminLogin: string; tempPassword: s
 export function OpenOrg({ plans, from, onClose, onDone }: { plans: Plan[]; from?: Inquiry | null; onClose: () => void; onDone: () => void }) {
   const [f, setF] = useState({
     name: from?.orgName || '', code: '', type: ['대학', '기업', '연구소', '기타'].includes(from?.orgType || '') ? from!.orgType! : from?.orgType?.includes('대학') ? '대학' : '기업',
-    number: '', adminName: from?.contactName || '', adminLogin: 'admin', adminEmail: from?.email || '', adminPhone: from?.phone || '',
+    number: from?.bizNumber || '', adminName: from?.contactName || '', adminLogin: 'admin', adminEmail: from?.email || '', adminPhone: from?.phone || '',
     planId: 'trial', seats: String(Math.max(10, from?.usersEst || 10)), features: from?.features ? from.features.split(',').filter(Boolean) : FEATURES.map((x) => x[0]),
   });
   const [err, setErr] = useState('');

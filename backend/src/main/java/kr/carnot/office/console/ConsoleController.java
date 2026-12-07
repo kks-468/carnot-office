@@ -82,6 +82,14 @@ public class ConsoleController {
         return inquiries.list();
     }
 
+    @GetMapping("/inquiries/{id}/biz-file")
+    public ResponseEntity<byte[]> bizFile(@PathVariable long id) {
+        var f = inquiries.bizFile(id);
+        return ResponseEntity.ok().contentType(org.springframework.http.MediaType.parseMediaType(f.type()))
+            .header("Content-Disposition", org.springframework.http.ContentDisposition.inline().filename(f.name(), java.nio.charset.StandardCharsets.UTF_8).build().toString())
+            .header("X-Content-Type-Options", "nosniff").body(f.data());
+    }
+
     record InquiryUpd(String status, String memo) {}
 
     @PutMapping("/inquiries/{id}")

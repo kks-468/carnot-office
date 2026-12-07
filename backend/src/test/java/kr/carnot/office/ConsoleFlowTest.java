@@ -132,15 +132,27 @@ class ConsoleFlowTest {
         // 누구나 도입문의를 남겨요 (로그인 없이)
         mvc.perform(post("/api/public/inquiries").with(csrf()).contentType(MediaType.APPLICATION_JSON).content("""
             {"orgName":"한빛연구소","orgType":"연구소","contactName":"박담당","phone":"010-1234-5678","email":"park@hanbit.kr","usersEst":25,
-             "features":["mail","research"],"message":"메일과 연구행정을 쓰고 싶어요.","agree":true}
+             "features":["mail","research"],"message":"메일과 연구행정을 쓰고 싶어요.","agree":true,
+             "bizNumber":"123-45-67890","bizFile":{"name":"사업자등록증.pdf","type":"application/pdf","data":"JVBERi0xLjQK"}}
             """)).andExpect(status().isNoContent());
         mvc.perform(post("/api/public/inquiries").with(csrf()).contentType(MediaType.APPLICATION_JSON).content("{\"orgName\":\"x\",\"contactName\":\"y\",\"email\":\"a@b.kr\",\"agree\":false}"))
             .andExpect(status().isBadRequest());
+        // 사업자등록증이 없으면 안 받아요
+        var nofile = mvc.perform(post("/api/public/inquiries").with(csrf()).contentType(MediaType.APPLICATION_JSON)
+            .content("{\"orgName\":\"x\",\"contactName\":\"y\",\"email\":\"a@b.kr\",\"agree\":true,\"bizNumber\":\"1234567890\"}")).andReturn().getResponse();
+        assertThat(nofile.getStatus()).isEqualTo(400);
+        assertThat(nofile.getContentAsString()).contains("사업자등록증");
         Cookie op = op();
         JsonNode list = om.readTree(mvc.perform(get("/api/console/inquiries").cookie(op)).andExpect(status().isOk()).andReturn().getResponse().getContentAsString());
         JsonNode q = list.get(0);
         assertThat(q.path("orgName").asText()).isEqualTo("한빛연구소");
         assertThat(q.path("status").asText()).isEqualTo("새 문의");
+        assertThat(q.path("bizNumber").asText()).isEqualTo("1234567890");
+        byte[] f = mvc.perform(get("/api/console/inquiries/" + q.path("id").asLong() + "/biz-file").cookie(op)).andExpect(status().isOk())
+            .andReturn().getResponse().getContentAsByteArray();
+        assertThat(new String(f)).startsWith("%PDF");
+        // 고객사 계정으로는 못 받아요
+        mvc.perform(get("/api/console/inquiries/" + q.path("id").asLong() + "/biz-file")).andExpect(status().isUnauthorized());
         // 콘솔에서 회사 열기 → 관리자 임시 비밀번호
         JsonNode opened = om.readTree(mvc.perform(post("/api/console/orgs").cookie(op).with(csrf()).contentType(MediaType.APPLICATION_JSON).content("""
             {"name":"한빛연구소","code":"hanbit","type":"연구소","adminName":"박담당","adminLogin":"park","adminEmail":"park@hanbit.kr",
