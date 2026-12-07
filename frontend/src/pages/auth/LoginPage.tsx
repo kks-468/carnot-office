@@ -1,4 +1,4 @@
-// 로그인: ① 회사 주소 → ② 아이디·비밀번호 → (관리자가 만든 계정이면) ③ 새 비밀번호 정하기
+// 로그인: 아이디·비밀번호 (회사 주소 /회사아이디로 들어오면 회사 로고가 보여요) → (관리자가 만든 계정이면) ③ 새 비밀번호 정하기
 import { S, useS } from '../../core/state';
 import { person } from '../../core/org';
 import { Btn, Check, Field, LinkBtn } from '../../ui/primitives';
@@ -48,12 +48,11 @@ export function LoginPage() {
   const f = S.f;
   const t = S.tenant;
 
-  // 서비스 주소로 들어왔을 때: 회사 아이디 · 아이디 · 비밀번호 (로그인하면 주소가 회사 주소로 바뀌어요)
-  if (!t)
+  // 서비스 주소로 들어왔을 때도 아이디 · 비밀번호만 (서버가 회사를 찾고, 로그인하면 주소가 회사 주소로 바뀌어요)
+  if (!t && f.l_step !== 'newpw')
     return (
       <AuthBox>
         <h1>로그인</h1>
-        <Field label="회사 아이디" name="l_org" ph="예: saesol" />
         <Field label="아이디" name="l_id" ph="예: seoyun.kim" />
         <PwField label="비밀번호" name="l_pw" ph="비밀번호" />
         <label className="check" htmlFor="f-l_keep">

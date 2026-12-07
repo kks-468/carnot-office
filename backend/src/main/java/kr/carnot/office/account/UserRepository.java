@@ -26,6 +26,12 @@ public class UserRepository {
         return db.sql("SELECT * FROM users WHERE org_id = ? AND login = ?").param(orgId).param(login).query(this::map).optional();
     }
 
+    /** 회사 아이디 없이 로그인할 때: 모든 회사에서 이 아이디 (가입 대기 중인 빈 기관은 빼요) */
+    public List<UserRow> allByLogin(String login) {
+        return db.sql("SELECT u.* FROM users u JOIN organizations o ON o.id = u.org_id WHERE u.login = ? AND o.code NOT LIKE 'pending-%' ORDER BY u.id")
+            .param(login).query(this::map).list();
+    }
+
     public Optional<UserRow> byPerson(String personId) {
         return db.sql("SELECT * FROM users WHERE person_id = ?").param(personId).query(this::map).optional();
     }

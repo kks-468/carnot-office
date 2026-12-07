@@ -42,9 +42,11 @@ public class AuthController {
     @PostMapping("/login")
     public Map<String, Object> login(@RequestBody LoginReq r, HttpServletRequest req, HttpServletResponse res) {
         var r2 = auth.login(r.orgCode(), r.login(), r.password());
-        if (r2.needNewPassword()) return Map.of("needNewPassword", true);
+        if (r2.needNewPassword()) return Map.of("needNewPassword", true, "orgCode", r2.orgCode());
         sessions.signIn(r2.user(), req, res);
-        return me(r2.user());
+        var m = new java.util.HashMap<>(me(r2.user()));
+        m.put("orgCode", r2.orgCode());
+        return m;
     }
 
     @PostMapping("/activate")

@@ -22,6 +22,14 @@ function demoPerson(code: string, login: string): any {
   return org && S.people.find((x: any) => x.org === org && x.login === login);
 }
 
+/** 로그인한 회사로 화면과 주소를 맞춰요 (서비스 주소에서 로그인하면 주소가 /회사아이디로 바뀌어요) */
+async function adopt(code: string): Promise<void> {
+  if (!code || S.tenant?.code === code) return;
+  const t = await findTenant(code);
+  if (t) S.tenant = t;
+  setUrl(code);
+}
+
 export function installTenantActions(): void {
   const a = A as Record<string, (...args: any[]) => any>;
   const demoLogin0 = a.login;
@@ -58,17 +66,19 @@ export function installTenantActions(): void {
       const f = S.f;
       // 입력칸에서 Enter를 누르면 여기로 와요: 단계에 맞는 동작으로 넘겨요
       if (f.l_step === 'newpw') return a.loginNewPw();
-      const code = (S.tenant?.code || f.l_org || '').trim().toLowerCase();
+      // 회사 주소로 들어왔으면 그 회사에서, 서비스 주소면 모든 회사에서 아이디를 찾아요
+      let code = (S.tenant?.code || '').trim().toLowerCase();
       const id = (f.l_id || '').trim().toLowerCase();
       f.l_err = '';
-      if (!code || !id || !f.l_pw) {
-        f.l_err = S.tenant ? '아이디와 비밀번호를 입력해 주세요.' : '회사 아이디, 아이디, 비밀번호를 모두 입력해 주세요.';
+      if (!id || !f.l_pw) {
+        f.l_err = '아이디와 비밀번호를 입력해 주세요.';
         return render();
       }
-      f.l_org = code;
       if (server.on) {
         try {
-          const r = await api('/api/auth/login', { body: { orgCode: code, login: id, password: f.l_pw } });
+          const r = await api('/api/auth/login', { body: { orgCode: code || null, login: id, password: f.l_pw } });
+          f.l_org = r.orgCode || code;
+          await adopt(f.l_org);
           if (r.needNewPassword) {
             f.l_step = 'newpw';
             return render();
@@ -80,7 +90,18 @@ export function installTenantActions(): void {
         }
         return;
       }
-      // 시연 모드: 관리자가 만든(임시 비밀번호) 계정이면 새 비밀번호를 정하는 단계로
+      // 시연 모드: 서비스 주소면 아이디·비밀번호가 맞는 사람을 모든 회사에서 찾아요
+      if (!code) {
+        const pwOf = (p: any) => (p.acct === '초대됨' ? S.temp?.[p.id] : S.creds[p.id] || 'demo1234');
+        const hit = S.people.filter((p: any) => p.login === id && S.orgs[p.org] && pwOf(p) === f.l_pw);
+        if (hit.length !== 1) {
+          f.l_err = hit.length ? '같은 아이디·비밀번호가 여러 회사에 있어요. 회사 주소로 들어와 로그인해 주세요.' : '아이디 또는 비밀번호를 확인해 주세요.';
+          return render();
+        }
+        code = S.orgs[hit[0].org].code;
+        await adopt(code);
+      }
+      f.l_org = code;
       const p = demoPerson(code, id);
       if (p && p.acct === '초대됨') {
         if (S.temp?.[p.id] && S.temp[p.id] === f.l_pw) {

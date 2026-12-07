@@ -67,6 +67,15 @@ class ApiFlowTest {
     }
 
     @Test
+    void 회사_아이디_없이_아이디와_비밀번호로_로그인한다() throws Exception {
+        var r = om.readTree(mvc.perform(post("/api/auth/login").with(csrf()).contentType(MediaType.APPLICATION_JSON)
+            .content("{\"login\":\"wooseok.jung\",\"password\":\"demo1234\"}")).andExpect(status().isOk()).andReturn().getResponse().getContentAsString());
+        assertThat(r.path("orgCode").asText()).isEqualTo("gaon");
+        mvc.perform(post("/api/auth/login").with(csrf()).contentType(MediaType.APPLICATION_JSON)
+            .content("{\"login\":\"wooseok.jung\",\"password\":\"nope1234\"}")).andExpect(status().isBadRequest());
+    }
+
+    @Test
     void 다른_기관의_집행은_합계만_보인다() throws Exception {
         JsonNode d = state(login("gaon", "wooseok.jung"));
         boolean detail = false, agg = false;
