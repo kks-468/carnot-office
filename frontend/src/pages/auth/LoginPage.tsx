@@ -3,6 +3,7 @@ import { S, useS } from '../../core/state';
 import { person } from '../../core/org';
 import { Btn, Check, Field, LinkBtn } from '../../ui/primitives';
 import { AuthBox, Err, PwField, PwRule } from './AuthParts';
+import { LandingPage } from '../landing/LandingPage';
 
 const DEMO: [string, string, string][] = [
   ['p0', '관리자', 'saesol · admin'],
@@ -51,39 +52,43 @@ export function LoginPage() {
   // 서비스 주소로 들어왔을 때도 아이디 · 비밀번호만 (서버가 회사를 찾고, 로그인하면 주소가 회사 주소로 바뀌어요)
   if (!t && f.l_step !== 'newpw')
     return (
-      <AuthBox>
-        <h1>로그인</h1>
-        <Field label="아이디" name="l_id" ph="예: seoyun.kim" />
-        <PwField label="비밀번호" name="l_pw" ph="비밀번호" />
-        <label className="check" htmlFor="f-l_keep">
-          <Check id="f-l_keep" data-b="l_keep" checked={!!f.l_keep} />
-          <span>로그인 상태 유지</span>
-        </label>
-        <Err msg={f.l_err} />
-        <Btn a="login" className="btn primary full">
-          로그인
-        </Btn>
-        <div className="authlinks">
-          <LinkBtn a="goInquiry">도입문의</LinkBtn>
-          <span className="muted">·</span>
-          <LinkBtn a="goFindPw">비밀번호 찾기</LinkBtn>
-        </div>
-        {S.demo ? (
-          <div className="demoacct">
-            <span className="small">
-              <b>시연 회사 주소</b> · 누르면 그 회사 로그인 화면으로 가요
-            </span>
-            <div className="row">
-              {DEMO_ORGS.map(([c, n]) => (
-                <Btn key={c} a="tenantPick" x={c} className="btn sm">
-                  {c} <span className="muted small">{n}</span>
-                </Btn>
-              ))}
+      <LandingPage
+        loginBox={
+          <div className="signbox auth">
+            <h1>로그인</h1>
+            <Field label="아이디" name="l_id" ph="예: seoyun.kim" />
+            <PwField label="비밀번호" name="l_pw" ph="비밀번호" />
+            <label className="check" htmlFor="f-l_keep">
+              <Check id="f-l_keep" data-b="l_keep" checked={!!f.l_keep} />
+              <span>로그인 상태 유지</span>
+            </label>
+            <Err msg={f.l_err} />
+            <Btn a="login" className="btn primary full">
+              로그인
+            </Btn>
+            <div className="authlinks">
+              <LinkBtn a="goInquiry">도입문의</LinkBtn>
+              <span className="muted">·</span>
+              <LinkBtn a="goFindPw">비밀번호 찾기</LinkBtn>
             </div>
-          </div>
-        ) : null}
-        <DemoAccounts />
-      </AuthBox>
+            {S.demo ? (
+              <div className="demoacct">
+                <span className="small">
+                  <b>시연 회사 주소</b> · 누르면 그 회사 로그인 화면으로 가요
+                </span>
+                <div className="row">
+                  {DEMO_ORGS.map(([c, n]) => (
+                    <Btn key={c} a="tenantPick" x={c} className="btn sm">
+                      {c} <span className="muted small">{n}</span>
+                    </Btn>
+                  ))}
+                </div>
+              </div>
+            ) : null}
+            <DemoAccounts />
+      </div>
+        }
+      />
     );
 
   // ③ 첫 로그인: 새 비밀번호 정하기
