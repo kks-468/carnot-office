@@ -5,6 +5,7 @@ import { TODAY } from '../core/catalog';
 import { person } from '../core/org';
 import { save, toast } from '../core/runtime';
 import { PageHead, Stats } from '../ui/primitives';
+import { canRevenue } from '../core/acl';
 import { SVC_STATUS, delSvc, fileKey, manwon, money, newSvc, saveSvc, svcById, svcs, uid, vatOf, won, type Svc, type SvcStatus } from './svcData';
 
 const stChip = (s: string) => (s === '진행 중' ? 'info' : s === '완료' ? 'good' : s === '중단' ? 'bad' : '');
@@ -60,6 +61,7 @@ function SvcList({ onOpen, onNew }: { onOpen: (id: string) => void; onNew: () =>
     },
     { contract: 0, unpaid: 0, unbilled: 0 },
   );
+  const rev = canRevenue();
   const soon = all
     .flatMap((x) => (x.reports || []).filter((r) => !r.submitted && r.due).map((r) => ({ x, r })))
     .filter(({ r }) => r.due >= TODAY)
@@ -67,15 +69,19 @@ function SvcList({ onOpen, onNew }: { onOpen: (id: string) => void; onNew: () =>
     .slice(0, 3);
   return (
     <>
-      <PageHead title="용역 현황" sub="용역마다 발주처·담당자, 일정, 보고서, 청구·입금을 관리해요. 금액은 공급가와 부가세로 나눠 적어요.">
+      <PageHead title="용역 현황" sub={rev ? '용역마다 발주처·담당자, 일정, 보고서, 청구·입금을 관리해요. 금액은 공급가와 부가세로 나눠 적어요.' : '용역마다 발주처·담당자, 일정, 보고서를 관리해요. 금액은 매출 정보 권한이 있는 사람만 봐요.'}>
         <button className="btn primary" onClick={onNew}>+ 용역 등록</button>
       </PageHead>
       <Stats
-        items={[
+        items={rev ? [
           ['진행 중', `${live.length}건`],
           ['계약 공급가 (중단 제외)', manwon(sum.contract)],
           ['미수금 (청구했는데 안 들어온 돈)', <b className={sum.unpaid ? 'bad-t' : ''}>{won(sum.unpaid)}</b>],
           ['아직 청구 안 한 계약금', won(sum.unbilled)],
+        ] : [
+          ['진행 중', `${live.length}건`],
+          ['예정', `${all.filter((x) => x.status === '예정').length}건`],
+          ['완료', `${all.filter((x) => x.status === '완료').length}건`],
         ]}
       />
       {soon.length ? (
@@ -103,11 +109,13 @@ function SvcList({ onOpen, onNew }: { onOpen: (id: string) => void; onNew: () =>
         <table className="svctable">
           <thead>
             <tr>
-              <th>용역명 · 발주처</th><th>기간</th><th>담당</th><th className="r">계약 공급가</th><th className="r">부가세</th><th>청구 · 입금</th><th>다음 할 일</th><th>상태</th>
+              <th>용역명 · 발주처</th><th>기간</th><th>담당</th>
+              {rev ? <><th className="r">계약 공급가</th><th className="r">부가세</th><th>청구 · 입금</th></> : null}
+              <th>다음 할 일</th><th>상태</th>
             </tr>
           </thead>
           <tbody>
-            {list.length === 0 ? <tr><td colSpan={8} className="muted">용역이 없어요.</td></tr> : null}
+            {list.length === 0 ? <tr><td colSpan={rev ? 8 : 5} className="muted">용역이 없어요.</td></tr> : null}
             {list.map((x) => {
               const m = money(x);
               const t = nextTodo(x);
@@ -118,6 +126,7 @@ function SvcList({ onOpen, onNew }: { onOpen: (id: string) => void; onNew: () =>
                   <td><b>{x.name}</b><br /><span className="small muted">{x.client}</span></td>
                   <td className="num small">{x.start?.replace(/-/g, '.')}<br />~ {x.end?.replace(/-/g, '.') || '-'}</td>
                   <td className="small">{person(x.owner || '')?.name || '-'}</td>
+                  {rev ? <>
                   <td className="num r">{fmtNum(x.supply) || '0'}</td>
                   <td className="num r small muted">{fmtNum(x.vat) || '0'}</td>
                   <td style={{ minWidth: 130 }}>
@@ -127,6 +136,7 @@ function SvcList({ onOpen, onNew }: { onOpen: (id: string) => void; onNew: () =>
                     </div>
                     <span className="small muted">청구 {pb}% · 입금 {pp}%{m.unpaid ? <b className="bad-t"> · 미수 {manwon(m.unpaid)}</b> : null}</span>
                   </td>
+                  </> : null}
                   <td className="small">{t ? <>{t.text}<br /><span className="muted num">{t.date.replace(/-/g, '.')} {dday(t.date)}</span></> : <span className="muted">-</span>}</td>
                   <td><span className={`chip ${stChip(x.status)}`}>{x.status}</span></td>
                 </tr>
@@ -143,6 +153,7 @@ function SvcDetail({ x, onBack, onEdit }: { x: Svc; onBack: () => void; onEdit: 
   const [tab, setTab] = useState<'sum' | 'sched' | 'rep' | 'bill'>('sum');
   const [confirm, setConfirm] = useState(false);
   const m = money(x);
+  const rev = canRevenue();
   const upd = (p: Partial<Svc>) => saveSvc({ ...x, ...p });
   return (
     <>
@@ -169,31 +180,31 @@ function SvcDetail({ x, onBack, onEdit }: { x: Svc; onBack: () => void; onEdit: 
               {x.client} · {x.start?.replace(/-/g, '.')} ~ {x.end?.replace(/-/g, '.') || '-'} · 담당 {person(x.owner || '')?.name || '-'}
             </p>
           </div>
-          <div className="r">
+          {rev ? <div className="r">
             <div className="small muted">계약금액 (공급가 + 부가세)</div>
             <div className="num" style={{ fontSize: 20, fontWeight: 800 }}>{won(m.contract.total)}</div>
             <div className="small muted num">{won(m.contract.supply)} + {won(m.contract.vat)}</div>
-          </div>
+          </div> : null}
         </div>
         <div className="seg" role="tablist" style={{ marginTop: 14 }}>
-          {([['sum', '개요'], ['sched', `일정 ${x.sched.length}`], ['rep', `보고서 ${x.reports.length}`], ['bill', `청구·입금 ${x.bills.length}`]] as const).map(([k, n]) => (
-            <button key={k} aria-pressed={tab === k} onClick={() => setTab(k)}>{n}</button>
+          {([['sum', '개요'], ['sched', `일정 ${(x.sched || []).length}`], ['rep', `보고서 ${(x.reports || []).length}`], ...(rev ? [['bill', `청구·입금 ${(x.bills || []).length}`]] : [])] as [string, string][]).map(([k, n]) => (
+            <button key={k} aria-pressed={tab === k} onClick={() => setTab(k as any)}>{n}</button>
           ))}
         </div>
       </div>
-      {tab === 'sum' ? <Summary x={x} /> : tab === 'sched' ? <Sched x={x} upd={upd} /> : tab === 'rep' ? <Reports x={x} upd={upd} /> : <Bills x={x} upd={upd} />}
+      {tab === 'sum' ? <Summary x={x} rev={rev} /> : tab === 'sched' ? <Sched x={x} upd={upd} /> : tab === 'rep' ? <Reports x={x} upd={upd} /> : rev ? <Bills x={x} upd={upd} /> : null}
     </>
   );
 }
 
-function Summary({ x }: { x: Svc }) {
+function Summary({ x, rev }: { x: Svc; rev: boolean }) {
   const m = money(x);
   const row = (k: string, v: { supply: number; vat: number; total: number }, cls = '') => (
     <tr className={cls}><td>{k}</td><td className="num r">{won(v.supply)}</td><td className="num r">{won(v.vat)}</td><td className="num r"><b>{won(v.total)}</b></td></tr>
   );
   return (
     <div className="grid2" style={{ marginTop: 12, alignItems: 'start' }}>
-      <section className="card">
+      {rev ? <section className="card">
         <h3 className="h3">금액</h3>
         <div className="tablewrap">
           <table>
@@ -209,7 +220,7 @@ function Summary({ x }: { x: Svc }) {
           <div><span>미수금</span><strong className={m.unpaid ? 'bad-t' : ''}>{won(m.unpaid)}</strong></div>
           <div><span>아직 청구 안 한 금액</span><strong>{won(m.unbilled)}</strong></div>
         </div>
-      </section>
+      </section> : null}
       <section className="card">
         <h3 className="h3">발주처 · 담당자</h3>
         <dl className="mhead" style={{ gridTemplateColumns: '96px 1fr' }}>
@@ -396,6 +407,7 @@ function SvcForm({ init, onClose }: { init: Svc; onClose: (id?: string) => void 
   const [vatEdited, setVatEdited] = useState(init.vat !== vatOf(init.supply));
   const [err, setErr] = useState('');
   const isNew = !svcById(init.id);
+  const rev = canRevenue();
   const set = (p: Partial<Svc>) => setF((x) => ({ ...x, ...p }));
   const cc = (p: any) => setF((x) => ({ ...x, clientContact: { ...(x.clientContact || {}), ...p } }));
   const staff = S.people.filter((p: any) => p.org === S.view && p.acct !== '중지');
@@ -421,10 +433,12 @@ function SvcForm({ init, onClose }: { init: Svc; onClose: (id?: string) => void 
             <label className="fld"><span>시작일 *</span><input type="date" value={f.start} onChange={(e) => set({ start: e.target.value })} /></label>
             <label className="fld"><span>종료일</span><input type="date" value={f.end} onChange={(e) => set({ end: e.target.value })} /></label>
           </div>
+          {rev ? <>
           <label className="fld"><span>계약 공급가 (원)</span><MoneyIn label="계약 공급가" value={f.supply} onChange={(n) => set({ supply: n, vat: vatEdited ? f.vat : vatOf(n) })} /></label>
           <label className="fld"><span>부가세 (원) <span className="muted">공급가의 10%로 채워져요</span></span><MoneyIn label="계약 부가세" value={f.vat} onChange={(n) => { set({ vat: n }); setVatEdited(true); }} /></label>
+          </> : null}
         </div>
-        <p className="small" style={{ margin: '8px 0 0' }}>계약금액 합계 <b className="num">{won(f.supply + f.vat)}</b></p>
+        {rev ? <p className="small" style={{ margin: '8px 0 0' }}>계약금액 합계 <b className="num">{won(f.supply + f.vat)}</b></p> : <p className="small muted" style={{ margin: '8px 0 0' }}>금액은 매출 정보를 볼 수 있는 사람만 적어요.</p>}
         <h3 className="h3" style={{ marginTop: 18 }}>발주처 · 담당자</h3>
         <div className="grid2">
           <label className="fld"><span>발주처 *</span><input type="text" value={f.client} onChange={(e) => set({ client: e.target.value })} placeholder="예: (재)경기테크노파크" /></label>

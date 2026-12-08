@@ -76,6 +76,36 @@ class ApiFlowTest {
     }
 
     @Test
+    void 매출_권한이_없으면_용역_금액을_못_보고_못_고친다() throws Exception {
+        Cookie admin = login("saesol", "admin");
+        Cookie staff = login("saesol", "seoyun.kim");
+        // 관리자가 금액 있는 용역을 저장
+        sync(admin, "{\"upserts\":[{\"kind\":\"svc\",\"id\":\"sv-t\",\"data\":{\"id\":\"sv-t\",\"org\":\"sa\",\"name\":\"시험 용역\",\"supply\":1000000,\"vat\":100000,"
+            + "\"bills\":[{\"id\":\"b1\",\"billDate\":\"2026-12-01\",\"supply\":500000,\"vat\":50000}],\"sched\":[],\"reports\":[]}}]}");
+        assertThat(state(admin).get("me").path("canRevenue").asBoolean()).isTrue();
+        // 직원(처음엔 매출 권한 없음): 용역은 보이지만 금액은 없어요
+        JsonNode st = state(staff);
+        assertThat(st.get("me").path("canRevenue").asBoolean()).isFalse();
+        JsonNode sv = null;
+        for (JsonNode x : st.get("svcs")) if ("sv-t".equals(x.path("id").asText())) sv = x;
+        assertThat(sv).isNotNull();
+        assertThat(sv.has("supply")).isFalse();
+        assertThat(sv.has("bills")).isFalse();
+        // 직원이 금액을 바꿔 보내도 금액은 그대로, 일정은 저장
+        JsonNode r = sync(staff, "{\"upserts\":[{\"kind\":\"svc\",\"id\":\"sv-t\",\"data\":{\"id\":\"sv-t\",\"org\":\"sa\",\"name\":\"시험 용역\",\"supply\":1,"
+            + "\"sched\":[{\"id\":\"s1\",\"date\":\"2026-12-20\",\"title\":\"회의\",\"kind\":\"회의\"}],\"reports\":[]}}]}");
+        assertThat(r.get("rejected").size()).isZero();
+        for (JsonNode x : state(admin).get("svcs")) if ("sv-t".equals(x.path("id").asText())) {
+            assertThat(x.path("supply").asLong()).isEqualTo(1000000);
+            assertThat(x.path("bills").size()).isEqualTo(1);
+            assertThat(x.path("sched").size()).isEqualTo(1);
+        }
+        // 청구 기록이 있는 용역은 직원이 지우지 못해요
+        r = sync(staff, "{\"deletes\":[{\"kind\":\"svc\",\"id\":\"sv-t\"}]}");
+        assertThat(r.get("rejected").size()).isEqualTo(1);
+    }
+
+    @Test
     void 다른_기관의_집행은_합계만_보인다() throws Exception {
         JsonNode d = state(login("gaon", "wooseok.jung"));
         boolean detail = false, agg = false;

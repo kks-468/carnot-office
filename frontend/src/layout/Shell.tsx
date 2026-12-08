@@ -10,6 +10,7 @@ import { Footer } from './Footer';
 import { MainBody } from './MainBody';
 import { useMailUnread } from '../mail/MailPage';
 import { menuAllowed } from '../platform/features';
+import { canRevenue } from '../core/acl';
 
 export function Shell() {
   const S = useS();
@@ -22,7 +23,7 @@ export function Shell() {
       .filter((p: any) => isLead(p) && !p.archived && p.consortium && (p.phase === '제안') === (ph === 'teamProp'))
       .reduce((n: number, p: any) => n + p.parts.filter((q: any) => q.status === '신청 중').length, 0);
   const allowed = (MENUS as [string, string][]).filter(
-    (x) => x[0] === '-' || ((x[0] !== 'staff' || canPay()) && (!['acl', 'sub', 'mailset'].includes(x[0]) || isOrgAdmin()) && menuAllowed(x[0])),
+    (x) => x[0] === '-' || ((x[0] !== 'staff' || canPay()) && (!['acl', 'sub', 'mailset'].includes(x[0]) || isOrgAdmin()) && menuAllowed(x[0]) && (x[0] !== 'svcRev' || canRevenue())),
   );
   // 안에 남은 메뉴가 없는 묶음 이름(메일·연구단 관리 등)은 빼요
   const visible = allowed.filter((x, i) => x[0] !== '-' || (allowed[i + 1] && allowed[i + 1][0] !== '-'));

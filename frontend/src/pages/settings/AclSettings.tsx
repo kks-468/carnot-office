@@ -139,7 +139,7 @@ export function AclSettings() {
         <div>
           <h2>열람 권한</h2>
           <p className="small muted">
-            급여 정보와 연구비를 누가 볼 수 있는지 정해요. 기관 관리자는 언제나 볼 수 있고, 권한이 없는 사람에게는 메뉴와 과제가 아예 보이지 않아요. 아래 조건 중 하나라도 맞으면 볼 수 있어요.
+            급여 정보, 매출 정보, 연구비를 누가 볼 수 있는지 정해요. 기관 관리자는 언제나 볼 수 있고, 권한이 없는 사람에게는 메뉴와 과제가 아예 보이지 않아요. 아래 조건 중 하나라도 맞으면 볼 수 있어요.
           </p>
         </div>
       </div>
@@ -152,6 +152,14 @@ export function AclSettings() {
         </p>
         <RuleEditor scope="pay" />
         <PayForResearch />
+      </section>
+
+      <section className="card">
+        <h3 className="h3">매출 정보</h3>
+        <p className="small muted" style={{ marginTop: 0 }}>
+          업무지원 → 매출 현황과 용역의 금액(계약 공급가·부가세, 청구·입금)이에요. 권한이 없는 사람은 용역의 일정·보고서만 보고 금액은 보이지 않아요. 처음에는 관리자만 볼 수 있어요.
+        </p>
+        <RuleEditor scope="rev" />
       </section>
 
       <section className="card">

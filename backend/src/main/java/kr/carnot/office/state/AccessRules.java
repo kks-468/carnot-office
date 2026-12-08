@@ -6,7 +6,7 @@ import java.util.Set;
 /**
  * 열람 권한 (설정 → 열람 권한). 화면 core/acl.ts와 같은 규칙이에요.
  * 규칙: {all, members, level, units[], people[]} 중 하나라도 맞으면 볼 수 있고, 기관 관리자는 언제나 볼 수 있어요.
- * 정하지 않았을 때: 급여는 관리자만, 연구비는 과제 참여 인력·관리팀.
+ * 정하지 않았을 때: 급여·매출은 관리자만, 연구비는 과제 참여 인력·관리팀.
  */
 final class AccessRules {
     private AccessRules() {}
@@ -23,7 +23,7 @@ final class AccessRules {
         }
         JsonNode r = acl == null ? null : acl.get(scope);
         if (r != null && r.isObject()) return r;
-        return scope.equals("pay") ? EMPTY : RESEARCH_DEFAULT;
+        return scope.equals("pay") || scope.equals("rev") ? EMPTY : RESEARCH_DEFAULT;
     }
 
     private static final JsonNode EMPTY = new com.fasterxml.jackson.databind.ObjectMapper().createObjectNode();
@@ -56,6 +56,14 @@ final class AccessRules {
     static boolean canPay(Viewer v) {
         return allows(rule(v.org(), "pay"), v, null);
     }
+
+    /** 매출 정보 (매출 현황, 용역 금액). 정하지 않았으면 관리자만 */
+    static boolean canRevenue(Viewer v) {
+        return allows(rule(v.org(), "rev"), v, null);
+    }
+
+    /** 용역 문서에서 금액 칸 (매출 권한이 없으면 빼고 보내고, 고치지 못해요) */
+    static final java.util.List<String> SVC_MONEY = java.util.List.of("supply", "vat", "bills");
 
     static boolean canResearch(Viewer v, String projectId, JsonNode project) {
         return allows(rule(v.org(), "proj:" + projectId), v, project);

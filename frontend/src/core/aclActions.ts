@@ -17,7 +17,7 @@ function editRule(scope: string): Rule | null {
     acl.projects = acl.projects || {};
     return (acl.projects[id] = acl.projects[id] || structuredClone(acl.research || ACL_DEFAULT.research));
   }
-  const k = scope === 'pay' ? 'pay' : 'research';
+  const k = scope === 'pay' ? 'pay' : scope === 'rev' ? 'rev' : 'research';
   return (acl[k] = acl[k] || structuredClone(ACL_DEFAULT[k]));
 }
 

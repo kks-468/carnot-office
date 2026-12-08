@@ -185,6 +185,13 @@ public class SyncService {
                 String proj = Json.text(data, "proj");
                 if (!proj.isEmpty() && (k == Kind.ENTRY || k == Kind.MEETING || k == Kind.SCHED || k == Kind.DOC) && !c.visible(proj))
                     throw deny("참여하지 않거나 열람 권한이 없는 과제예요.");
+                // 용역 금액은 매출 권한이 있는 사람만 고쳐요 (없으면 저장된 금액을 그대로 둬요)
+                if (k == Kind.SVC && !AccessRules.canRevenue(c.viewer())) {
+                    for (String f : AccessRules.SVC_MONEY) {
+                        data.remove(f);
+                        if (existing.isPresent() && existing.get().data().has(f)) data.set(f, existing.get().data().get(f));
+                    }
+                }
                 records.upsert(k, it.id(), me, proj.isEmpty() ? null : proj, data, c.u.personId());
                 return null;
             }
@@ -302,6 +309,8 @@ public class SyncService {
             case PRIVATE -> {
                 if (!me.equals(r.orgId())) throw deny("다른 기관 문서는 지울 수 없어요.");
                 if (!c.visible(r.projectId())) throw deny("열람 권한이 없는 과제예요.");
+                if (k == Kind.SVC && !AccessRules.canRevenue(c.viewer()) && Json.items(r.data(), "bills").size() > 0)
+                    throw deny("청구 기록이 있는 용역은 매출 정보를 볼 수 있는 사람만 지워요.");
             }
             case PEOPLE -> {
                 if (!me.equals(r.orgId()) || !c.u.admin()) throw deny("구성원은 기관 관리자만 지워요.");

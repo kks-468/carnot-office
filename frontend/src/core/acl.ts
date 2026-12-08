@@ -1,5 +1,6 @@
 // 열람 권한: 기관 관리자가 '설정 → 열람 권한'에서 정해요.
 // - 급여 정보(직원·급여 메뉴): 기관 단위 규칙 하나
+// - 매출 정보(업무지원 → 매출 현황, 용역 금액): 기관 단위 규칙 하나
 // - 연구비(연구 관리·연구단 과제): 기관 기본 규칙 + 과제별 규칙(따로 정한 과제만)
 // 기관 관리자는 언제나 볼 수 있어요. 권한이 없으면 메뉴·과제가 아예 보이지 않아요.
 // 서버(backend state/AccessRules.java)도 같은 규칙으로 데이터를 걸러 보내요.
@@ -20,19 +21,20 @@ export type Rule = {
   /** (급여만) 연구비를 볼 수 있는 과제의 참여 인력 급여를 인건비 계산에 보여 줄지. 기본 켬 */
   forResearch?: boolean;
 };
-export type Acl = { pay?: Rule; research?: Rule; projects?: Record<string, Rule> };
+export type Acl = { pay?: Rule; research?: Rule; rev?: Rule; projects?: Record<string, Rule> };
 
 /** 관리자가 아직 정하지 않았을 때 */
-export const ACL_DEFAULT: { pay: Rule; research: Rule } = { pay: {}, research: { members: true } };
+export const ACL_DEFAULT: { pay: Rule; research: Rule; rev: Rule } = { pay: {}, research: { members: true }, rev: {} };
 const LV_DEFAULT = [{ k: 'L1' }, { k: 'L2' }, { k: 'L3' }, { k: 'L4' }];
 
 export const aclOf = (org: string = S.view): Acl => S.orgs?.[org]?.acl || {};
 
-/** 범위 이름: 'pay' · 'research' · 'proj:<과제 아이디>' */
+/** 범위 이름: 'pay' · 'rev'(매출) · 'research' · 'proj:<과제 아이디>' */
 export function ruleOf(scope: string, org: string = S.view): Rule {
   const a = aclOf(org);
   if (scope.startsWith('proj:')) return a.projects?.[scope.slice(5)] || a.research || ACL_DEFAULT.research;
   if (scope === 'pay') return a.pay || ACL_DEFAULT.pay;
+  if (scope === 'rev') return a.rev || ACL_DEFAULT.rev;
   return a.research || ACL_DEFAULT.research;
 }
 
@@ -75,6 +77,9 @@ export function allows(rule: Rule, u: any, p?: any): boolean {
 
 /** 급여 정보를 볼 수 있는지 */
 export const canPay = (u: any = viewer()): boolean => allows(ruleOf('pay', u?.org || S.view), u);
+
+/** 매출 정보(매출 현황, 용역 금액)를 볼 수 있는지 */
+export const canRevenue = (u: any = viewer()): boolean => allows(ruleOf('rev', u?.org || S.view), u);
 
 /** 이 과제의 연구비(과제 자체)를 볼 수 있는지 */
 export const canResearch = (p: any, u: any = viewer()): boolean => {

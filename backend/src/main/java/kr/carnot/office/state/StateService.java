@@ -52,6 +52,7 @@ public class StateService {
         // ---- 보는 사람과 열람 권한 ----
         AccessRules.Viewer viewer = viewer(u);
         boolean canPay = AccessRules.canPay(viewer);
+        boolean canRevenue = AccessRules.canRevenue(viewer);
 
         // ---- 과제 ---- (연구비 열람 권한이 없는 과제는 아예 보내지 않아요)
         List<Participation> mine = records.participationsOf(me);
@@ -149,6 +150,12 @@ public class StateService {
                     if (k == Kind.ENTRY) hiddenEntries.add(r.id());
                     continue;
                 }
+                if (k == Kind.SVC && !canRevenue) {
+                    ObjectNode d = r.data().deepCopy();
+                    AccessRules.SVC_MONEY.forEach(d::remove);
+                    a.add(d);
+                    continue;
+                }
                 a.add(r.data());
             }
         }
@@ -216,6 +223,7 @@ public class StateService {
         meNode.put("orgId", me);
         meNode.put("admin", u.admin());
         meNode.put("canPay", canPay);
+        meNode.put("canRevenue", canRevenue);
         var feats = meNode.putArray("features");
         subs.features(me).forEach(feats::add);
         return out;

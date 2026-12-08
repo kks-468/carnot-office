@@ -15,7 +15,7 @@ import { SettingsPage, SetTabs } from '../pages/settings/SettingsPage';
 import { StaffPage } from '../pages/staff/StaffPage';
 import { AclSettings } from '../pages/settings/AclSettings';
 import { SubscriptionPage } from '../pages/settings/SubscriptionPage';
-import { canPay } from '../core/acl';
+import { canPay, canRevenue } from '../core/acl';
 import { MailPage } from '../mail/MailPage';
 import { MailSettings } from '../mail/MailSettings';
 import { SvcPage } from '../svc/SvcPage';
@@ -43,7 +43,7 @@ const PAGES: Record<string, () => JSX.Element> = {
 export function MainBody() {
   const S = useS();
   // 구독하지 않은 기능의 화면이면 홈으로
-  if (!menuAllowed(S.menu)) return <Framed><HomePage /></Framed>;
+  if (!menuAllowed(S.menu) || (S.menu === 'svcRev' && !canRevenue())) return <Framed><HomePage /></Framed>;
   if (S.menu.startsWith('mail:')) return <Framed><MailPage key={S.menu} folder={S.menu.slice(5)} /></Framed>;
   if (S.menu === 'admin') return <AdminBody />;
   if (S.menu === 'approval')
