@@ -25,9 +25,12 @@ public class ConsoleController {
     private final ConsoleService console;
     private final Sessions sessions;
     private final OnboardService onboard;
+    private final OrgDeleteService orgDelete;
     private final kr.carnot.office.inquiry.InquiryService inquiries;
 
-    public ConsoleController(OperatorService operators, ConsoleService console, Sessions sessions, OnboardService onboard, kr.carnot.office.inquiry.InquiryService inquiries) {
+    public ConsoleController(OperatorService operators, ConsoleService console, Sessions sessions, OnboardService onboard, kr.carnot.office.inquiry.InquiryService inquiries,
+                             OrgDeleteService orgDelete) {
+        this.orgDelete = orgDelete;
         this.onboard = onboard;
         this.inquiries = inquiries;
         this.operators = operators;
@@ -101,6 +104,20 @@ public class ConsoleController {
     @PostMapping("/orgs")
     public Map<String, Object> open(@AuthenticationPrincipal OperatorUser op, @RequestBody OnboardService.OpenReq r) {
         return onboard.open(op, r);
+    }
+
+    /** 고객사 지우기: 미리 확인 / 지우기 (회사 아이디를 한 번 더 입력) */
+    @GetMapping("/orgs/{id}/delete-check")
+    public Map<String, Object> deleteCheck(@PathVariable String id) {
+        return orgDelete.check(id);
+    }
+
+    record DeleteReq(String confirm) {}
+
+    @PostMapping("/orgs/{id}/delete")
+    public ResponseEntity<Void> deleteOrg(@AuthenticationPrincipal OperatorUser op, @PathVariable String id, @RequestBody DeleteReq r) {
+        orgDelete.delete(op, id, r.confirm());
+        return ResponseEntity.noContent().build();
     }
 
     record AdminPwReq(String login, String password) {}

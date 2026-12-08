@@ -345,3 +345,59 @@ export function AdminPwCard({ orgId, adminLogin }: { orgId: string; adminLogin?:
     </section>
   );
 }
+
+type DelCheck = { code: string; status: string; ok: boolean; reason: string; users: number; records: number };
+
+/** 구독하지 않은 고객사 지우기: 해지·중지·체험 끝일 때만, 회사 아이디를 한 번 더 입력해요 (되돌릴 수 없어요) */
+export function DeleteOrgCard({ orgId, name, onDeleted, statusKey }: { orgId: string; name: string; onDeleted: () => void; statusKey: string }) {
+  const [c, setC] = useState<DelCheck | null>(null);
+  const [open, setOpen] = useState(false);
+  const [v, setV] = useState('');
+  const [err, setErr] = useState('');
+  const [busy, setBusy] = useState(false);
+  useEffect(() => {
+    api<DelCheck>(`/api/console/orgs/${orgId}/delete-check`).then(setC, () => setC(null));
+  }, [orgId, statusKey]);
+  const go = async () => {
+    setErr('');
+    setBusy(true);
+    try {
+      await api(`/api/console/orgs/${orgId}/delete`, { body: { confirm: v.trim() } });
+      onDeleted();
+    } catch (e) {
+      setErr(msg(e));
+      setBusy(false);
+    }
+  };
+  return (
+    <section className="card dangerzone">
+      <h3 className="h3">고객사 삭제</h3>
+      <p className="small muted" style={{ margin: '0 0 8px' }}>
+        구독하지 않기로 한 회사를 지워요. 직원 계정, 모든 업무 자료, 구독·결제 기록, 메일 도메인과 메일함이 함께 지워지고 <b>되돌릴 수 없어요.</b> 작업 기록만 남아요.
+      </p>
+      {!c ? (
+        <p className="small muted">확인하는 중…</p>
+      ) : !c.ok ? (
+        <div className="notice">{c.reason}{c.status !== '해지' && c.status !== '중지' && c.status !== '체험 끝' ? ' 위 구독 칸에서 상태를 ‘해지’로 저장한 뒤 지울 수 있어요.' : ''}</div>
+      ) : !open ? (
+        <button type="button" className="btn danger sm" onClick={() => setOpen(true)}>
+          이 회사 지우기
+        </button>
+      ) : (
+        <div>
+          <p className="small" style={{ margin: '0 0 6px' }}>
+            <b>{name}</b> — 직원 계정 {c.users}개, 업무 자료 {c.records}건이 지워져요. 확인을 위해 회사 아이디 <code>{c.code}</code>를 그대로 입력해 주세요.
+          </p>
+          <div className="row" style={{ gap: 8, flexWrap: 'wrap' }}>
+            <input type="text" value={v} onChange={(e) => setV(e.target.value)} placeholder={c.code} aria-label="회사 아이디 확인" style={{ maxWidth: 200 }} autoComplete="off" />
+            <button type="button" className="btn danger sm" disabled={busy || v.trim() !== c.code} onClick={go}>
+              {busy ? '지우는 중…' : '영구 삭제'}
+            </button>
+            <button type="button" className="btn sm" onClick={() => { setOpen(false); setV(''); }}>취소</button>
+          </div>
+          {err ? <div className="notice warn" style={{ marginTop: 8 }}>{err}</div> : null}
+        </div>
+      )}
+    </section>
+  );
+}

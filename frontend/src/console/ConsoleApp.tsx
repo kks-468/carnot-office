@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react';
 import { api, probe, type ApiError } from '../platform/api';
 import BRAND from '../assets/brand-office.webp';
-import { AdminPwCard, Inquiries, MailDomainCard, OpenOrg, type Inquiry } from './Onboard';
+import { AdminPwCard, DeleteOrgCard, Inquiries, MailDomainCard, OpenOrg, type Inquiry } from './Onboard';
 import { FEATURES, bytes, dday, limitOf, monthlyOf, pctOf, statusChip, won, type Plan, type Sub, type Usage } from '../billing/format';
 
 type Org = {
@@ -35,6 +35,7 @@ const ACTION: Record<string, string> = {
   'console.open': '회사 개설 (운영자)',
   'console.mail_domain': '메일 도메인 연결 (운영자)',
   'console.admin_pw': '관리자 비밀번호 변경 (운영자)',
+  'console.delete_org': '고객사 삭제 (운영자)',
   'mail.box': '메일함 만들기',
   'signup.org': '기관 가입',
   'signup.join': '직원 가입 신청',
@@ -365,6 +366,8 @@ function OrgPanel({ org, plans, onClose, onSaved }: { org: Org; plans: Plan[]; o
             <p className="small muted">기록이 없어요.</p>
           )}
         </section>
+
+        <DeleteOrgCard orgId={org.id} name={org.name} statusKey={s?.effective || ''} onDeleted={() => { onSaved(); onClose(); }} />
       </aside>
     </div>
   );

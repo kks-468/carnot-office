@@ -633,3 +633,5 @@ tr.inqdetail td{background:var(--sunk)}
 @media (max-width:700px){.revbars .v{display:none}}
 .side .mypw{margin:-4px 12px 12px;background:none;border:0;color:rgba(255,255,255,.65);font-size:12.5px;text-align:left;padding:2px 10px;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
 .side .mypw:hover{color:#fff}
+.card.dangerzone{border-color:color-mix(in srgb,var(--bad) 45%,var(--line))}
+.card.dangerzone .h3{color:var(--bad)}

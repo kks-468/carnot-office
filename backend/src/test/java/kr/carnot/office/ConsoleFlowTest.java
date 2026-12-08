@@ -200,6 +200,35 @@ class ConsoleFlowTest {
     }
 
     @Test
+    void 구독하지_않은_고객사를_지운다() throws Exception {
+        Cookie op = op();
+        JsonNode o = om.readTree(mvc.perform(post("/api/console/orgs").cookie(op).with(csrf()).contentType(MediaType.APPLICATION_JSON).content("""
+            {"name":"지울회사","code":"deltest","adminName":"관리자","adminLogin":"boss","password":"123456"}
+            """)).andExpect(status().isOk()).andReturn().getResponse().getContentAsString());
+        String id = o.path("orgId").asText();
+        // 체험 중이면 못 지워요
+        JsonNode c = om.readTree(mvc.perform(get("/api/console/orgs/" + id + "/delete-check").cookie(op)).andReturn().getResponse().getContentAsString());
+        assertThat(c.path("ok").asBoolean()).isFalse();
+        mvc.perform(post("/api/console/orgs/" + id + "/delete").cookie(op).with(csrf()).contentType(MediaType.APPLICATION_JSON).content("{\"confirm\":\"deltest\"}"))
+            .andExpect(status().isBadRequest());
+        setSub(op, id, "{\"planId\":\"trial\",\"seats\":10,\"extra10gb\":0,\"status\":\"해지\",\"endsOn\":null}");
+        // 회사 아이디가 다르면 안 돼요
+        mvc.perform(post("/api/console/orgs/" + id + "/delete").cookie(op).with(csrf()).contentType(MediaType.APPLICATION_JSON).content("{\"confirm\":\"nope\"}"))
+            .andExpect(status().isBadRequest());
+        mvc.perform(post("/api/console/orgs/" + id + "/delete").cookie(op).with(csrf()).contentType(MediaType.APPLICATION_JSON).content("{\"confirm\":\"deltest\"}"))
+            .andExpect(status().isNoContent());
+        assertThat(userLogin("deltest", "boss")).isNotEqualTo(200);
+        JsonNode d = om.readTree(mvc.perform(get("/api/console/overview").cookie(op)).andReturn().getResponse().getContentAsString());
+        for (JsonNode x : d.get("orgs")) assertThat(x.path("code").asText()).isNotEqualTo("deltest");
+        // 다른 기관과 연구단 과제를 함께하는 회사는 막아요
+        setSub(op, "sa", "{\"planId\":\"standard\",\"seats\":40,\"extra10gb\":0,\"status\":\"해지\",\"endsOn\":null}");
+        c = om.readTree(mvc.perform(get("/api/console/orgs/sa/delete-check").cookie(op)).andReturn().getResponse().getContentAsString());
+        assertThat(c.path("ok").asBoolean()).isFalse();
+        assertThat(c.path("reason").asText()).contains("연구단");
+        setSub(op, "sa", "{\"planId\":\"standard\",\"seats\":40,\"extra10gb\":0,\"status\":\"사용 중\",\"endsOn\":\"2099-12-31\"}");
+    }
+
+    @Test
     void 결제를_적으면_사용_중으로_바뀐다() throws Exception {
         Cookie op = op();
         mvc.perform(post("/api/console/orgs/sa/payments").cookie(op).with(csrf()).contentType(MediaType.APPLICATION_JSON)

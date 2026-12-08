@@ -157,6 +157,29 @@ public class MailAdmin {
         return n;
     }
 
+    /** 회사를 지울 때: 메일 서버의 직원 메일함과 도메인도 지워요 (실패해도 회사 지우기는 계속해요) */
+    public void removeOrg(String orgId) {
+        if (!enabled()) return;
+        try {
+            Jmap j = need();
+            List<String> accs = db.sql("SELECT srv_id FROM mailboxes WHERE org_id = ?").param(orgId).query(String.class).list();
+            if (!accs.isEmpty()) {
+                var calls = j.calls();
+                var arr = j.add(calls, "x:Account/set", "0").put("accountId", adminAccount()).putArray("destroy");
+                accs.forEach(arr::add);
+                j.call(adminAuth(), Jmap.ADMIN, calls);
+            }
+            var d = domainOf(orgId);
+            if (d.isPresent()) {
+                var calls = j.calls();
+                j.add(calls, "x:Domain/set", "0").put("accountId", adminAccount()).putArray("destroy").add(d.get().srvId());
+                j.call(adminAuth(), Jmap.ADMIN, calls);
+            }
+        } catch (RuntimeException e) {
+            org.slf4j.LoggerFactory.getLogger(MailAdmin.class).warn("메일 서버에서 회사 메일을 지우지 못했어요: {} ({})", orgId, e.getMessage());
+        }
+    }
+
     // ── 메일함 ─────────────────────────────
 
     /** 회사의 모든 직원 메일함을 만들어요 (사용 중지 계정은 빼요). 실패한 사람은 처음 메일을 열 때 다시 해요. */
