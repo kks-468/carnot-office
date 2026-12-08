@@ -132,7 +132,7 @@ function MemoBox({ q, onSave }: { q: Inquiry; onSave: (m: string) => void }) {
   );
 }
 
-type Opened = { orgId: string; code: string; adminLogin: string; tempPassword: string; mailed: boolean };
+type Opened = { orgId: string; code: string; adminLogin: string; tempPassword?: string; mailed: boolean };
 
 export function OpenOrg({ plans, from, onClose, onDone }: { plans: Plan[]; from?: Inquiry | null; onClose: () => void; onDone: () => void }) {
   const [f, setF] = useState({
@@ -143,13 +143,20 @@ export function OpenOrg({ plans, from, onClose, onDone }: { plans: Plan[]; from?
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState<Opened | null>(null);
+  const [pwMode, setPwMode] = useState<'temp' | 'set'>('temp');
+  const [pw, setPw] = useState('');
   const set = (k: string, v: unknown) => setF((x) => ({ ...x, [k]: v }));
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     setErr('');
     setBusy(true);
     try {
-      const r = await api<Opened>('/api/console/orgs', { body: { ...f, seats: +f.seats, number: f.number || null, inquiryId: from?.id ?? null } });
+      if (pwMode === 'set' && pw.length < 6) {
+        setErr('비밀번호는 6자 이상으로 정해 주세요.');
+        setBusy(false);
+        return;
+      }
+      const r = await api<Opened>('/api/console/orgs', { body: { ...f, seats: +f.seats, number: f.number || null, inquiryId: from?.id ?? null, password: pwMode === 'set' ? pw : null } });
       setDone(r);
       onDone();
     } catch (x) {
@@ -167,18 +174,22 @@ export function OpenOrg({ plans, from, onClose, onDone }: { plans: Plan[]; from?
         </div>
         {done ? (
           <div className="card" style={{ marginTop: 14 }}>
-            <p>아래 정보를 고객 담당자에게 전해 주세요. <b>임시 비밀번호는 지금만 보여요.</b></p>
+            <p>아래 정보를 고객 담당자에게 전해 주세요.{done.tempPassword ? <b> 임시 비밀번호는 지금만 보여요.</b> : null}</p>
             <dl className="mhead" style={{ gridTemplateColumns: '110px 1fr' }}>
               <dt>회사 주소</dt><dd><code>{base}/{done.code}</code></dd>
               <dt>관리자 아이디</dt><dd><code>{done.adminLogin}</code></dd>
-              <dt>임시 비밀번호</dt><dd><code>{done.tempPassword}</code></dd>
+              <dt>{done.tempPassword ? '임시 비밀번호' : '비밀번호'}</dt><dd>{done.tempPassword ? <code>{done.tempPassword}</code> : '직접 정한 비밀번호 (바로 로그인돼요)'}</dd>
             </dl>
-            <button type="button" className="btn" onClick={() => copy(`Carnot office 개설 안내\n회사 주소: ${base}/${done.code}\n아이디: ${done.adminLogin}\n임시 비밀번호: ${done.tempPassword}\n처음 로그인하면 새 비밀번호를 정해요 (14일 안에).`)}>
-              안내문 복사
-            </button>
-            <p className="small muted" style={{ marginTop: 10 }}>
-              {done.mailed ? '관리자 이메일로도 같은 안내를 보냈어요. ' : ''}관리자가 처음 로그인하면 새 비밀번호를 정해요 (14일 안에).
-            </p>
+            {done.tempPassword ? (
+              <>
+                <button type="button" className="btn" onClick={() => copy(`Carnot office 개설 안내\n회사 주소: ${base}/${done.code}\n아이디: ${done.adminLogin}\n임시 비밀번호: ${done.tempPassword}\n처음 로그인하면 새 비밀번호를 정해요 (14일 안에).`)}>
+                  안내문 복사
+                </button>
+                <p className="small muted" style={{ marginTop: 10 }}>
+                  {done.mailed ? '관리자 이메일로도 같은 안내를 보냈어요. ' : ''}관리자가 처음 로그인하면 새 비밀번호를 정해요 (14일 안에).
+                </p>
+              </>
+            ) : null}
           </div>
         ) : (
           <>
@@ -200,6 +211,12 @@ export function OpenOrg({ plans, from, onClose, onDone }: { plans: Plan[]; from?
                 <label className="fld"><span>아이디</span><input type="text" value={f.adminLogin} onChange={(e) => set('adminLogin', e.target.value.toLowerCase())} required /></label>
                 <label className="fld"><span>이메일 (안내 메일을 보내요)</span><input type="email" value={f.adminEmail} onChange={(e) => set('adminEmail', e.target.value)} /></label>
                 <label className="fld"><span>연락처</span><input type="text" value={f.adminPhone} onChange={(e) => set('adminPhone', e.target.value)} /></label>
+              </div>
+              <div className="fld" style={{ marginTop: 10 }}>
+                <span>처음 비밀번호</span>
+                <label className="check"><input type="radio" name="pwmode" checked={pwMode === 'temp'} onChange={() => setPwMode('temp')} /><span className="small">임시 비밀번호 만들기 (추천: 처음 로그인할 때 관리자가 새로 정해요)</span></label>
+                <label className="check"><input type="radio" name="pwmode" checked={pwMode === 'set'} onChange={() => setPwMode('set')} /><span className="small">비밀번호 직접 정하기 (바로 로그인돼요)</span></label>
+                {pwMode === 'set' ? <input type="text" value={pw} onChange={(e) => setPw(e.target.value)} placeholder="6자 이상" aria-label="관리자 비밀번호" style={{ maxWidth: 240 }} autoComplete="off" /> : null}
               </div>
             </section>
             <section className="card">
@@ -292,6 +309,39 @@ export function MailDomainCard({ orgId, hasMail }: { orgId: string; hasMail: boo
           </div>
         </>
       )}
+    </section>
+  );
+}
+
+/** 고객사 관리자 비밀번호를 운영자가 다시 정해요 (잠김·임시 비밀번호도 풀려요) */
+export function AdminPwCard({ orgId, adminLogin }: { orgId: string; adminLogin?: string }) {
+  const [login, setLogin] = useState(adminLogin || '');
+  const [pw, setPw] = useState('');
+  const [msg2, setMsg2] = useState('');
+  const [err, setErr] = useState('');
+  const save = async () => {
+    setErr('');
+    setMsg2('');
+    if (pw.length < 6) return setErr('비밀번호는 6자 이상으로 정해 주세요.');
+    try {
+      const r = await api<{ login: string }>(`/api/console/orgs/${orgId}/admin-password`, { method: 'PUT', body: { login, password: pw } });
+      setMsg2(`${r.login} 계정의 비밀번호를 바꿨어요. 바로 로그인할 수 있어요.`);
+      setPw('');
+    } catch (e) {
+      setErr(msg(e));
+    }
+  };
+  return (
+    <section className="card">
+      <h3 className="h3">관리자 계정</h3>
+      <p className="small muted" style={{ margin: '0 0 8px' }}>관리자가 비밀번호를 잊었거나 잠겼을 때 새 비밀번호를 정해요.</p>
+      <div className="row" style={{ flexWrap: 'wrap', gap: 8 }}>
+        <input type="text" value={login} onChange={(e) => setLogin(e.target.value)} placeholder="관리자 아이디" aria-label="관리자 아이디" style={{ maxWidth: 160 }} />
+        <input type="text" value={pw} onChange={(e) => setPw(e.target.value)} placeholder="새 비밀번호 (6자 이상)" aria-label="새 비밀번호" style={{ maxWidth: 200 }} autoComplete="off" />
+        <button type="button" className="btn primary sm" onClick={save}>비밀번호 정하기</button>
+      </div>
+      {msg2 ? <div className="notice" style={{ marginTop: 8 }}>{msg2}</div> : null}
+      {err ? <div className="notice warn" style={{ marginTop: 8 }}>{err}</div> : null}
     </section>
   );
 }

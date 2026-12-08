@@ -41,7 +41,7 @@ public class HomeOrgSeeder implements ApplicationRunner {
         String c = code.trim().toLowerCase();
         if (orgs.byCode(c).isPresent()) return;
         var r = new OnboardService.OpenReq(name, c, "기업", null, adminName, login.trim().toLowerCase(), null, null,
-            "premium", 50, LocalDate.now().plusYears(10), SubscriptionService.FEATURES, null);
+            "premium", 50, LocalDate.now().plusYears(10), SubscriptionService.FEATURES, null, null);
         onboard.create("system", r, password);
         log.warn("우리 회사 계정을 만들었어요: 회사 아이디 {} / 관리자 아이디 {}", c, login);
     }

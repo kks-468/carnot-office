@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react';
 import { api, probe, type ApiError } from '../platform/api';
 import BRAND from '../assets/brand-office.webp';
-import { Inquiries, MailDomainCard, OpenOrg, type Inquiry } from './Onboard';
+import { AdminPwCard, Inquiries, MailDomainCard, OpenOrg, type Inquiry } from './Onboard';
 import { FEATURES, bytes, dday, limitOf, monthlyOf, pctOf, statusChip, won, type Plan, type Sub, type Usage } from '../billing/format';
 
 type Org = {
@@ -14,6 +14,7 @@ type Org = {
   createdAt?: string;
   adminName?: string;
   adminEmail?: string;
+  adminLogin?: string;
   lastLogin?: string;
   usage: Usage;
   sub?: Sub;
@@ -33,6 +34,7 @@ const ACTION: Record<string, string> = {
   'console.features': '구독 범위 변경 (운영자)',
   'console.open': '회사 개설 (운영자)',
   'console.mail_domain': '메일 도메인 연결 (운영자)',
+  'console.admin_pw': '관리자 비밀번호 변경 (운영자)',
   'mail.box': '메일함 만들기',
   'signup.org': '기관 가입',
   'signup.join': '직원 가입 신청',
@@ -270,6 +272,8 @@ function OrgPanel({ org, plans, onClose, onSaved }: { org: Org; plans: Plan[]; o
           </p>
           <button className="btn primary">구독 저장</button>
         </form>
+
+        <AdminPwCard key={'pw' + org.id} orgId={org.id} adminLogin={org.adminLogin} />
 
         <MailDomainCard orgId={org.id} hasMail={(org.features || []).includes('mail')} />
 

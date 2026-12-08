@@ -178,6 +178,28 @@ class ConsoleFlowTest {
     }
 
     @Test
+    void 콘솔에서_비밀번호를_직접_정해_회사를_열고_바꾼다() throws Exception {
+        Cookie op = op();
+        JsonNode r = om.readTree(mvc.perform(post("/api/console/orgs").cookie(op).with(csrf()).contentType(MediaType.APPLICATION_JSON).content("""
+            {"name":"카르노","code":"carnot","type":"기업","adminName":"관리자","adminLogin":"carnot","password":"261201","planId":"premium","seats":50}
+            """)).andExpect(status().isOk()).andReturn().getResponse().getContentAsString());
+        assertThat(r.path("tempPassword").asText("")).isEmpty();
+        // 바로 로그인돼요 (새 비밀번호 단계 없이)
+        JsonNode lr = om.readTree(mvc.perform(post("/api/auth/login").with(csrf()).contentType(MediaType.APPLICATION_JSON)
+            .content("{\"orgCode\":\"carnot\",\"login\":\"carnot\",\"password\":\"261201\"}")).andExpect(status().isOk()).andReturn().getResponse().getContentAsString());
+        assertThat(lr.path("needNewPassword").asBoolean(false)).isFalse();
+        // 너무 짧으면 안 돼요
+        mvc.perform(put("/api/console/orgs/" + r.path("orgId").asText() + "/admin-password").cookie(op).with(csrf()).contentType(MediaType.APPLICATION_JSON)
+            .content("{\"password\":\"123\"}")).andExpect(status().isBadRequest());
+        // 운영자가 관리자 비밀번호를 다시 정해요
+        mvc.perform(put("/api/console/orgs/" + r.path("orgId").asText() + "/admin-password").cookie(op).with(csrf()).contentType(MediaType.APPLICATION_JSON)
+            .content("{\"login\":\"carnot\",\"password\":\"Carnot-2026\"}")).andExpect(status().isOk());
+        assertThat(userLogin("carnot", "carnot")).isEqualTo(400);
+        mvc.perform(post("/api/auth/login").with(csrf()).contentType(MediaType.APPLICATION_JSON)
+            .content("{\"orgCode\":\"carnot\",\"login\":\"carnot\",\"password\":\"Carnot-2026\"}")).andExpect(status().isOk());
+    }
+
+    @Test
     void 결제를_적으면_사용_중으로_바뀐다() throws Exception {
         Cookie op = op();
         mvc.perform(post("/api/console/orgs/sa/payments").cookie(op).with(csrf()).contentType(MediaType.APPLICATION_JSON)

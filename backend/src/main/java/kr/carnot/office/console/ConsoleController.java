@@ -103,6 +103,13 @@ public class ConsoleController {
         return onboard.open(op, r);
     }
 
+    record AdminPwReq(String login, String password) {}
+
+    @PutMapping("/orgs/{id}/admin-password")
+    public Map<String, Object> adminPassword(@AuthenticationPrincipal OperatorUser op, @PathVariable String id, @RequestBody AdminPwReq r) {
+        return onboard.setAdminPassword(op, id, r.login(), r.password());
+    }
+
     @GetMapping("/orgs/{id}/mail-domain")
     public Map<String, Object> mailDomain(@PathVariable String id) {
         return onboard.mailDomain(id);

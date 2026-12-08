@@ -57,7 +57,14 @@ public class OnboardService {
     }
 
     public record OpenReq(String name, String code, String type, String number, String adminName, String adminLogin, String adminEmail, String adminPhone,
-                          String planId, Integer seats, LocalDate endsOn, List<String> features, Long inquiryId) {}
+                          String planId, Integer seats, LocalDate endsOn, List<String> features, Long inquiryId, String password) {}
+
+    /** 운영자가 직접 정하는 비밀번호: 6자 이상 (회사 사람이 바꿀 때는 원래 규칙을 따라요) */
+    static String opPassword(String pw) {
+        if (pw == null || pw.isBlank()) return null;
+        if (pw.length() < 6 || pw.length() > 100) throw ApiException.bad("비밀번호는 6자 이상으로 정해 주세요.");
+        return pw;
+    }
 
     private static String t(String s) {
         return s == null ? "" : s.trim();
@@ -66,7 +73,7 @@ public class OnboardService {
     /** 회사 + 관리자 계정(임시 비밀번호) + 구독을 한 번에 만들어요. 임시 비밀번호는 이 응답에서 한 번만 보여요. */
     @Transactional
     public Map<String, Object> open(OperatorUser op, OpenReq r) {
-        return create("op:" + op.login(), r, null);
+        return create("op:" + op.login(), r, opPassword(r.password()));
     }
 
     /**
@@ -140,6 +147,21 @@ public class OnboardService {
         out.put("tempPassword", temp);
         out.put("mailed", !email.isEmpty());
         return out;
+    }
+
+    /** 고객사 관리자 비밀번호를 운영자가 직접 정해요 (잠김·임시 비밀번호도 풀려요) */
+    @Transactional
+    public Map<String, Object> setAdminPassword(OperatorUser op, String orgId, String login, String password) {
+        String pw = opPassword(password);
+        if (pw == null) throw ApiException.bad("새 비밀번호를 넣어 주세요.");
+        var list = users.byOrg(orgId).stream().filter(UserRow::admin).toList();
+        if (list.isEmpty()) throw ApiException.notFound("이 회사에 관리자 계정이 없어요.");
+        var u = (login == null || login.isBlank()) ? list.get(0)
+            : list.stream().filter(x -> x.login().equals(login.trim().toLowerCase())).findFirst()
+                .orElseThrow(() -> ApiException.notFound("그 아이디의 관리자 계정이 없어요."));
+        users.setPassword(u.id(), enc.encode(pw));
+        records.audit("op:" + op.login(), orgId, "console.admin_pw", "person", u.personId(), null);
+        return Map.of("login", u.login());
     }
 
     // ── 메일 도메인 (운영자만) ─────────────────────────────

@@ -70,17 +70,18 @@ public class ConsoleService {
         List<Map<String, Object>> orgs = new ArrayList<>();
         long monthly = 0;
         int active = 0, trial = 0, blocked = 0;
-        record Row(String id, String code, String name, OffsetDateTime created, String type, String adminName, String adminEmail, OffsetDateTime lastLogin) {}
+        record Row(String id, String code, String name, OffsetDateTime created, String type, String adminName, String adminEmail, OffsetDateTime lastLogin, String adminLogin) {}
         List<Row> rows = db.sql("""
             SELECT o.id, o.code, o.name, o.created_at, r.data->>'type' AS type,
               (SELECT p.data->>'name' FROM users u JOIN records p ON p.kind = 'person' AND p.id = u.person_id WHERE u.org_id = o.id AND u.admin ORDER BY u.id LIMIT 1) AS admin_name,
               (SELECT u.email FROM users u WHERE u.org_id = o.id AND u.admin ORDER BY u.id LIMIT 1) AS admin_email,
+              (SELECT u.login FROM users u WHERE u.org_id = o.id AND u.admin ORDER BY u.id LIMIT 1) AS admin_login,
               (SELECT max(u.last_login_at) FROM users u WHERE u.org_id = o.id) AS last_login
             FROM organizations o LEFT JOIN records r ON r.kind = 'org' AND r.id = o.id
             WHERE o.code NOT LIKE 'pending-%'
             ORDER BY o.created_at DESC
             """).query((rs, i) -> new Row(rs.getString("id"), rs.getString("code"), rs.getString("name"), rs.getObject("created_at", OffsetDateTime.class),
-            rs.getString("type"), rs.getString("admin_name"), rs.getString("admin_email"), rs.getObject("last_login", OffsetDateTime.class))).list();
+            rs.getString("type"), rs.getString("admin_name"), rs.getString("admin_email"), rs.getObject("last_login", OffsetDateTime.class), rs.getString("admin_login"))).list();
         for (Row r : rows) {
             Map<String, Object> m = new LinkedHashMap<>();
             m.put("id", r.id());
@@ -90,6 +91,7 @@ public class ConsoleService {
             m.put("createdAt", r.created());
             m.put("adminName", r.adminName());
             m.put("adminEmail", r.adminEmail());
+            m.put("adminLogin", r.adminLogin());
             m.put("lastLogin", r.lastLogin());
             m.put("usage", usageMap(usage.getOrDefault(r.id(), new Usage(0, 0))));
             m.put("features", subs.features(r.id()));
