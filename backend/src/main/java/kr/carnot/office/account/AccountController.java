@@ -40,6 +40,15 @@ public class AccountController {
         return ResponseEntity.noContent().build();
     }
 
+    record PwReq(String password) {}
+
+    /** 관리자가 직원 비밀번호를 다시 정해요 */
+    @PostMapping("/{pid}/password")
+    public ResponseEntity<Void> password(@AuthenticationPrincipal CurrentUser me, @PathVariable String pid, @RequestBody PwReq r) {
+        accounts.setPassword(me, pid, r.password());
+        return ResponseEntity.noContent().build();
+    }
+
     @PostMapping("/{pid}/reset")
     public Map<String, String> reset(@AuthenticationPrincipal CurrentUser me, @PathVariable String pid) {
         return Map.of("tempPassword", accounts.reset(me, pid));

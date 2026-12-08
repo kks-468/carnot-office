@@ -106,6 +106,34 @@ class ApiFlowTest {
     }
 
     @Test
+    void 관리자가_비밀번호를_정해_직원을_만들고_다시_정한다() throws Exception {
+        Cookie admin = login("saesol", "admin");
+        JsonNode r = om.readTree(mvc.perform(post("/api/accounts").cookie(admin).with(csrf()).contentType(MediaType.APPLICATION_JSON)
+            .content("{\"name\":\"이직원\",\"login\":\"pw.staff\",\"password\":\"123456\"}")).andExpect(status().isOk()).andReturn().getResponse().getContentAsString());
+        assertThat(r.path("tempPassword").asText("")).isEmpty();
+        assertThat(r.at("/person/acct").asText()).isEqualTo("활성");
+        assertThat(r.at("/person/password").isMissingNode()).isTrue();
+        String pid = r.at("/person/id").asText();
+        // 정한 비밀번호로 바로 로그인
+        var lr = mvc.perform(post("/api/auth/login").with(csrf()).contentType(MediaType.APPLICATION_JSON)
+            .content("{\"orgCode\":\"saesol\",\"login\":\"pw.staff\",\"password\":\"123456\"}")).andExpect(status().isOk()).andReturn().getResponse();
+        Cookie staff = lr.getCookie("SESSION");
+        // 직원은 다른 사람 비밀번호를 못 정해요
+        mvc.perform(post("/api/accounts/" + pid + "/password").cookie(staff).with(csrf()).contentType(MediaType.APPLICATION_JSON).content("{\"password\":\"999999\"}"))
+            .andExpect(status().isForbidden());
+        // 직원 스스로 바꾸기 (영문+숫자 8자 이상)
+        mvc.perform(post("/api/auth/password").cookie(staff).with(csrf()).contentType(MediaType.APPLICATION_JSON).content("{\"current\":\"123456\",\"next\":\"Staff2026x\"}"))
+            .andExpect(status().isNoContent());
+        // 관리자 재설정
+        mvc.perform(post("/api/accounts/" + pid + "/password").cookie(admin).with(csrf()).contentType(MediaType.APPLICATION_JSON).content("{\"password\":\"12\"}"))
+            .andExpect(status().isBadRequest());
+        mvc.perform(post("/api/accounts/" + pid + "/password").cookie(admin).with(csrf()).contentType(MediaType.APPLICATION_JSON).content("{\"password\":\"654321\"}"))
+            .andExpect(status().isNoContent());
+        mvc.perform(post("/api/auth/login").with(csrf()).contentType(MediaType.APPLICATION_JSON)
+            .content("{\"orgCode\":\"saesol\",\"login\":\"pw.staff\",\"password\":\"654321\"}")).andExpect(status().isOk());
+    }
+
+    @Test
     void 다른_기관의_집행은_합계만_보인다() throws Exception {
         JsonNode d = state(login("gaon", "wooseok.jung"));
         boolean detail = false, agg = false;

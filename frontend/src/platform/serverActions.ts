@@ -223,14 +223,21 @@ export function installServerActions(): void {
           : '';
     if (m.err) return render();
     const st = f.s_student === 'on' || f.s_student === true;
-    const rec = { id: 'p' + uid(), name: f.s_name.trim(), org: S.view, role: (f.s_role || '연구원').trim(), unit: f.s_unit, level: f.s_level, login: lg, email: f.s_email || '', noIns: st, noRet: st };
+    const pw = (f.s_pw || '').trim();
+    if (pw && pw.length < 6) {
+      m.err = '처음 비밀번호는 6자 이상으로 정해 주세요. (비우면 임시 비밀번호를 만들어요)';
+      return render();
+    }
+    const rec = { id: 'p' + uid(), name: f.s_name.trim(), org: S.view, role: (f.s_role || '연구원').trim(), unit: f.s_unit, level: f.s_level, login: lg, email: f.s_email || '', noIns: st, noRet: st, password: pw || undefined };
     try {
       const r = await api('/api/accounts', { body: rec });
       S.people.push(r.person);
       (S.pay[S.payYear] = S.pay[S.payYear] || {})[r.person.id] = +f.s_pay || 0;
       S.modal = null;
       render();
-      toast(`${rec.name}님 계정을 만들었어요. 회사 주소 ${tenantHref(S.orgs[S.view].code)} · 아이디 ${lg} · 임시 비밀번호 ${r.tempPassword} — 직원에게 전달해 주세요. 첫 로그인 때 새 비밀번호를 정해요.`, 20000);
+      if (r.tempPassword)
+        toast(`${rec.name}님 계정을 만들었어요. 회사 주소 ${tenantHref(S.orgs[S.view].code)} · 아이디 ${lg} · 임시 비밀번호 ${r.tempPassword} — 직원에게 전달해 주세요. 첫 로그인 때 새 비밀번호를 정해요.`, 20000);
+      else toast(`${rec.name}님 계정을 만들었어요. 회사 주소 ${tenantHref(S.orgs[S.view].code)} · 아이디 ${lg} · 정한 비밀번호로 바로 로그인할 수 있어요.`, 15000);
     } catch (e) {
       m.err = msg(e);
       render();

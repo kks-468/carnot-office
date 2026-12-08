@@ -9,6 +9,7 @@ import { doLogin } from '../core/org';
 import { probe, api } from './api';
 import { applyState, clearData, server, startSync } from './sync';
 import { installServerActions } from './serverActions';
+import { installPwActions } from '../core/pwActions';
 import { installAclActions } from '../core/aclActions';
 import { installTenantActions } from './tenantActions';
 import { initTenant } from './tenant';
@@ -34,6 +35,7 @@ export async function boot(): Promise<void> {
     S.demo = true;
   }
   installAclActions();
+  installPwActions();
   installTenantActions();
   await initTenant();
   installEvents();

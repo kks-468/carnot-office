@@ -43,7 +43,17 @@ public class AccountService {
 
     public record Created(ObjectNode person, String tempPassword) {}
 
-    /** 직원 계정 만들기: 구성원 문서 + 초대 상태 계정 + 임시 비밀번호(14일). */
+    /** 관리자가 정해 주는 비밀번호: 6자 이상 (직원이 스스로 바꿀 때는 영문+숫자 8자 이상 규칙) */
+    static String adminPassword(String pw) {
+        if (pw == null || pw.isBlank()) return null;
+        if (pw.length() < 6 || pw.length() > 100) throw ApiException.bad("비밀번호는 6자 이상으로 정해 주세요.");
+        return pw;
+    }
+
+    /**
+     * 직원 계정 만들기: 구성원 문서 + 계정.
+     * 관리자가 비밀번호(password)를 정해 주면 바로 쓸 수 있는 계정, 비우면 임시 비밀번호(14일)로 첫 로그인 때 새로 정해요.
+     */
     @Transactional
     public Created create(CurrentUser me, ObjectNode person) {
         requireAdmin(me);
@@ -52,6 +62,7 @@ public class AccountService {
         if (name.isEmpty()) throw ApiException.bad("이름을 입력해 주세요.");
         if (!LOGIN.matcher(login).matches()) throw ApiException.bad("아이디는 영문 소문자·숫자·점(.)으로 3자 이상 입력해 주세요.");
         if (users.byLogin(me.orgId(), login).isPresent()) throw ApiException.bad("이미 쓰는 아이디예요.");
+        String pw = adminPassword(text(person, "password"));
         subs.checkSeat(me.orgId());
         String id = text(person, "id");
         if (id.isEmpty() || records.find(Kind.PERSON, id).isPresent()) id = "p" + Ids.next();
@@ -61,17 +72,21 @@ public class AccountService {
         p.remove("acct");
         p.remove("login");
         p.remove("admin");
+        p.remove("password");
         records.upsert(Kind.PERSON, id, me.orgId(), null, p, me.personId());
-        String temp = Ids.tempPassword();
+        String temp = pw == null ? Ids.tempPassword() : null;
         String email = text(person, "email");
-        users.insert(id, me.orgId(), login, email.isEmpty() ? null : email, null, enc.encode(temp), OffsetDateTime.now().plusDays(14), UserRow.INVITED, false);
+        if (pw == null)
+            users.insert(id, me.orgId(), login, email.isEmpty() ? null : email, null, enc.encode(temp), OffsetDateTime.now().plusDays(14), UserRow.INVITED, false);
+        else
+            users.insert(id, me.orgId(), login, email.isEmpty() ? null : email, enc.encode(pw), null, null, UserRow.ACTIVE, false);
         records.audit(me.personId(), me.orgId(), "account.create", "person", id, null);
         if (subs.has(me.orgId(), "mail")) mail.provisionQuietly(id, me.orgId());
-        if (!email.isEmpty()) mailer.send(email, "[Carnot office] 계정이 만들어졌어요",
+        if (!email.isEmpty() && temp != null) mailer.send(email, "[Carnot office] 계정이 만들어졌어요",
             name + "님, 계정이 만들어졌어요.\n아이디: " + login + "\n임시 비밀번호: " + temp + "\n회사 주소에서 이 아이디와 임시 비밀번호로 로그인하면 새 비밀번호를 정해요. (14일 안에)");
         ObjectNode out = p.deepCopy();
         out.put("login", login);
-        out.put("acct", UserRow.INVITED);
+        out.put("acct", pw == null ? UserRow.INVITED : UserRow.ACTIVE);
         return new Created(out, temp);
     }
 
@@ -89,6 +104,20 @@ public class AccountService {
         if (UserRow.ACTIVE.equals(status) && UserRow.REQUESTED.equals(u.status())) subs.checkSeat(me.orgId());
         users.setStatus(u.id(), status);
         records.audit(me.personId(), me.orgId(), "account.status", "person", personId, om.createObjectNode().put("status", status));
+    }
+
+    /** 관리자가 직원 비밀번호를 다시 정해요 (잠김·임시 비밀번호도 풀리고 바로 쓸 수 있어요). */
+    @Transactional
+    public void setPassword(CurrentUser me, String personId, String password) {
+        requireAdmin(me);
+        String pw = adminPassword(password);
+        if (pw == null) throw ApiException.bad("새 비밀번호를 넣어 주세요.");
+        var u = mine(me, personId);
+        if (u.admin() && !u.personId().equals(me.personId())) throw ApiException.bad("다른 관리자 계정의 비밀번호는 바꿀 수 없어요.");
+        if (UserRow.REQUESTED.equals(u.status())) throw ApiException.bad("가입 신청을 먼저 승인해 주세요.");
+        if (UserRow.STOPPED.equals(u.status())) throw ApiException.bad("사용 중지한 계정이에요. 먼저 다시 켜 주세요.");
+        users.setPassword(u.id(), enc.encode(pw));
+        records.audit(me.personId(), me.orgId(), "account.password", "person", personId, null);
     }
 
     /** 임시 비밀번호를 새로 만들어 초대 상태로 돌려요. */

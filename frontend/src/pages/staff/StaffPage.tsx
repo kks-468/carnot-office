@@ -38,7 +38,7 @@ export function StaffPage() {
               margin: 0,
             }}
           >
-            직원은 회사 주소 <b className="num">{tenantHref(o.code || '').replace(/^https?:\/\//, '')}</b>에서 아이디와 비밀번호로 로그인해요. 계정을 만들면 임시 비밀번호가 나오고, 직원이 그 비밀번호로 처음 로그인할 때 새 비밀번호를 정해요.
+            직원은 회사 주소 <b className="num">{tenantHref(o.code || '').replace(/^https?:\/\//, '')}</b>에서 아이디와 비밀번호로 로그인해요. 계정을 만들 때 처음 비밀번호를 정해 주면 바로 로그인하고(비우면 임시 비밀번호), 직원은 왼쪽 위 ‘비밀번호 바꾸기’로 스스로 바꿔요. 비밀번호를 잊으면 관리자가 ‘비밀번호 재설정’으로 다시 정해 줘요.
           </p>
           <button className="btn sm primary" data-a="newStaff">
             + 직원 계정 만들기
@@ -102,13 +102,13 @@ export function StaffPage() {
                           </button>
                         </>
                       ) : x.acct === '초대됨' ? (
-                        <button className="btn sm" data-a="acctReset" data-x={x.id}>
-                          초대 다시 보내기
+                        <button className="btn sm" data-a="acctPwAsk" data-x={x.id}>
+                          비밀번호 정하기
                         </button>
                       ) : x.acct === '활성' ? (
                         <>
-                          <button className="btn sm" data-a="acctReset" data-x={x.id}>
-                            비밀번호 초기화
+                          <button className="btn sm" data-a="acctPwAsk" data-x={x.id}>
+                            비밀번호 재설정
                           </button>{' '}
                           <button className="btn sm" data-a="acctSet" data-x={`${x.id}|중지`}>
                             사용 중지

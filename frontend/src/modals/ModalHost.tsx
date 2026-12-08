@@ -574,6 +574,56 @@ export function ModalHost() {
     );
     return <WrapModal t={t} b={b} act={''} wide={false} />;
   }
+  if (m.k === 'acctPw') {
+    const x = person(m.id);
+    return (
+      <WrapModal
+        t={`${x.name}님 비밀번호 정하기`}
+        act="acctPwSave"
+        b={
+          <>
+            <p className="small muted" style={{ marginTop: 0 }}>
+              새 비밀번호를 정하면 바로 그 비밀번호로 로그인할 수 있어요. 잠긴 계정과 임시 비밀번호도 풀려요. 정한 비밀번호는 직원에게 직접 알려 주세요.
+            </p>
+            <label className="field" htmlFor="f-ap_pw">
+              <span>새 비밀번호 (6자 이상)</span>
+              <In id="f-ap_pw" data-b="ap_pw" type="text" value={f.ap_pw || ''} autoComplete="off" />
+            </label>
+            <label className="field" htmlFor="f-ap_pw2">
+              <span>한 번 더</span>
+              <In id="f-ap_pw2" data-b="ap_pw2" type="text" value={f.ap_pw2 || ''} autoComplete="off" />
+            </label>
+          </>
+        }
+      />
+    );
+  }
+  if (m.k === 'myPw') {
+    return (
+      <WrapModal
+        t="비밀번호 바꾸기"
+        act="myPwSave"
+        b={
+          <>
+            <label className="field" htmlFor="f-mp_cur">
+              <span>지금 비밀번호</span>
+              <In id="f-mp_cur" data-b="mp_cur" type="password" value={f.mp_cur || ''} autoComplete="current-password" />
+            </label>
+            <label className="field" htmlFor="f-mp_new">
+              <span>새 비밀번호</span>
+              <In id="f-mp_new" data-b="mp_new" type="password" value={f.mp_new || ''} autoComplete="new-password" />
+              <small>영문과 숫자를 섞어 8자 이상</small>
+            </label>
+            <label className="field" htmlFor="f-mp_new2">
+              <span>새 비밀번호 한 번 더</span>
+              <In id="f-mp_new2" data-b="mp_new2" type="password" value={f.mp_new2 || ''} autoComplete="new-password" />
+            </label>
+            <p className="small muted">비밀번호를 잊었다면 기관 관리자에게 재설정을 요청해 주세요.</p>
+          </>
+        }
+      />
+    );
+  }
   if (m.k === 'acctDel') {
     const x = person(m.id);
     const o = S.orgs[x.org];
@@ -843,6 +893,11 @@ export function ModalHost() {
             <span>아이디</span>
             <In id="f-s_login" data-b="s_login" type="text" value={f.s_login || ''} placeholder="예: gildong.hong" autoComplete="off" />
             <small>로그인: 아이디@{o.code || ''}</small>
+          </label>{' '}
+          <label className="field" htmlFor="f-s_pw">
+            <span>처음 비밀번호</span>
+            <In id="f-s_pw" data-b="s_pw" type="text" value={f.s_pw || ''} placeholder="6자 이상 (비우면 임시 비밀번호)" autoComplete="off" />
+            <small>정해 주면 바로 로그인할 수 있어요. 직원은 로그인한 뒤 스스로 바꿀 수 있어요.</small>
           </label>{' '}
           {
             <Field

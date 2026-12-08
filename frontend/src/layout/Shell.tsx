@@ -63,6 +63,9 @@ export function Shell() {
         <Btn a="logout" className="logout">
           {m?.login || ''}@{o.code || ''} · 로그아웃
         </Btn>
+        <Btn a="myPwAsk" className="mypw">
+          비밀번호 바꾸기
+        </Btn>
         <nav className="menu" aria-label="주 메뉴">
           <Nav items={menus} cur={S.menu} a="menu" />
         </nav>
