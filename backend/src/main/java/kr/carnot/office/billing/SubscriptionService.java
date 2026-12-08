@@ -34,8 +34,8 @@ public class SubscriptionService {
     }
 
     /** 구독 범위 (업무지원·기관설정은 언제나) */
-    public static final List<String> FEATURES = List.of("mail", "consortium", "research");
-    public static final Map<String, String> FEATURE_NAME = Map.of("mail", "메일", "consortium", "연구단 관리", "research", "연구 관리");
+    public static final List<String> FEATURES = List.of("mail", "consortium", "research", "service");
+    public static final Map<String, String> FEATURE_NAME = Map.of("mail", "메일", "consortium", "연구단 관리", "research", "연구 관리", "service", "용역관리");
 
     /** 이 회사가 쓰는 기능. 구독이 없으면 모두 (가입 직후 등) */
     public List<String> features(String orgId) {

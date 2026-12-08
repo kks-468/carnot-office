@@ -2,7 +2,7 @@
 import { S } from '../core/state';
 import { server } from './sync';
 
-export const ALL_FEATURES = ['mail', 'consortium', 'research'];
+export const ALL_FEATURES = ['mail', 'consortium', 'research', 'service'];
 
 const MENU_FEATURE: Record<string, string> = {
   mailset: 'mail',
@@ -12,6 +12,8 @@ const MENU_FEATURE: Record<string, string> = {
   admin: 'research',
   expert: 'research',
   library: 'research',
+  svc: 'service',
+  svcRev: 'service',
 };
 
 export function features(): string[] {

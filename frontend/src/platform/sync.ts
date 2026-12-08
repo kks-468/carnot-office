@@ -25,12 +25,13 @@ export const KINDS: Kind[] = [
   { kind: 'sched', key: 'sched' },
   { kind: 'made', key: 'made', map: true },
   { kind: 'file', key: 'files', map: true },
+  { kind: 'svc', key: 'svcs' },
 ];
 /** 기관마다 통째로 저장하는 설정 (backend store/OrgDocKeys.java). */
 export const DOC_KEYS = ['expGroups', 'pay', 'ins', 'rkind', 'raises', 'payFree', 'pgrade', 'grades', 'leaveAdj', 'leaveSet', 'stamps', 'orgSeal', 'docSeal', 'ls', 'docFooter', 'docSign', 'srcOv', 'rates', 'TPL'];
 /** 급여 정보 묶음: 급여 열람 권한이 없으면 보내지 않아요 (서버 AccessRules.PAY_WRITE와 같아요). */
 const PAY_KEYS = new Set(['pay', 'payFree', 'pgrade', 'raises', 'leaveAdj', 'grades', 'leaveSet', 'ins']);
-const PRIVATE = new Set(['notice', 'cevent', 'report', 'appr', 'meeting', 'entry', 'receipt', 'doc', 'sched', 'made', 'file']);
+const PRIVATE = new Set(['notice', 'cevent', 'report', 'appr', 'meeting', 'entry', 'receipt', 'doc', 'sched', 'made', 'file', 'svc']);
 
 export const server = { on: false, me: null as null | { personId: string; orgId: string; admin: boolean } };
 

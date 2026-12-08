@@ -1,3 +1,4 @@
+import { svcCalendarEvents } from '../svc/svcData';
 // 프로토타입에서 그대로 옮긴 로직이에요. 동작을 바꾸지 않으려고 원본 코드를 유지했어요.
 // 타입은 화면을 모두 옮긴 뒤 모듈별로 차례로 붙여 나가요.
 import { S, render } from './state';
@@ -19,5 +20,5 @@ export const evKind=e=>e.kind==='기타'&&e.label?e.label:e.kind;
 export const ckMatch=(e,kf)=>kf==='all'||(kf==='absent'?ABSENT.includes(e.kind):kf==='반차'?HALFK.includes(e.kind):e.kind===kf);
 export const evTime=e=>e.time?(e.time2?`${e.time}~${e.time2}`:e.time):'';
 export function companyEvents(){const own=S.cevents.filter(e=>{const p=person(e.pid||e.by);return p?.org===S.view});
-  const mt=S.meetings.filter(m=>live(proj(m.proj))).map(m=>({id:'m_'+m.id,kind:'회의',start:m.date,end:m.date,time:m.start,title:`${proj(m.proj).short} · ${m.topic}`,pid:m.att[0],auto:true}));return [...own,...mt]}
+  const mt=S.meetings.filter(m=>live(proj(m.proj))).map(m=>({id:'m_'+m.id,kind:'회의',start:m.date,end:m.date,time:m.start,title:`${proj(m.proj).short} · ${m.topic}`,pid:m.att[0],auto:true}));return [...own,...mt,...svcCalendarEvents()]}
 export const evOn=(e,d)=>d>=e.start&&d<=(e.end||e.start);

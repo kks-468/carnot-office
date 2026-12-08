@@ -18,6 +18,8 @@ import { SubscriptionPage } from '../pages/settings/SubscriptionPage';
 import { canPay } from '../core/acl';
 import { MailPage } from '../mail/MailPage';
 import { MailSettings } from '../mail/MailSettings';
+import { SvcPage } from '../svc/SvcPage';
+import { SvcRevenuePage } from '../svc/SvcRevenuePage';
 import { menuAllowed } from '../platform/features';
 
 const PAGES: Record<string, () => JSX.Element> = {
@@ -34,6 +36,8 @@ const PAGES: Record<string, () => JSX.Element> = {
   acl: AclSettings,
   sub: SubscriptionPage,
   mailset: MailSettings,
+  svc: SvcPage,
+  svcRev: SvcRevenuePage,
 };
 
 export function MainBody() {

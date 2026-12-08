@@ -68,7 +68,7 @@ public class InquiryService {
         // 같은 곳에서 한 시간에 5건까지
         long recent = db.sql("SELECT count(*) FROM inquiries WHERE ip = ? AND created_at > now() - interval '1 hour'").param(ip).query(Long.class).single();
         if (recent >= 5) throw new ApiException(HttpStatus.TOO_MANY_REQUESTS, "slow", "문의가 많아요. 잠시 뒤 다시 남겨 주세요.");
-        String feats = r.features() == null ? "" : String.join(",", r.features().stream().filter(List.of("mail", "consortium", "research")::contains).toList());
+        String feats = r.features() == null ? "" : String.join(",", r.features().stream().filter(List.of("mail", "consortium", "research", "service")::contains).toList());
         db.sql("""
             INSERT INTO inquiries (org_name, org_type, contact_name, phone, email, users_est, features, message, ip, biz_number, biz_file_name, biz_file_type, biz_file)
             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""")

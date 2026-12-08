@@ -26,7 +26,9 @@ public enum Kind {
     DOC("doc", "docs", false, Access.PRIVATE),
     SCHED("sched", "sched", false, Access.PRIVATE),
     MADE("made", "made", true, Access.PRIVATE),
-    FILE("file", "files", true, Access.PRIVATE);
+    FILE("file", "files", true, Access.PRIVATE),
+    /** 용역관리: 우리 기관 용역 (일정·보고서·청구·입금) */
+    SVC("svc", "svcs", false, Access.PRIVATE);
 
     public enum Access {
         /** 우리 기관 문서만 */
