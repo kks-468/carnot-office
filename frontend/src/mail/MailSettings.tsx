@@ -27,9 +27,10 @@ export function MailSettings() {
   const [d, setD] = useState<DomainInfo | null>(null);
   const [err, setErr] = useState('');
   const [all, setAll] = useState(false);
+  const view = S.view;
   useEffect(() => {
     M.domainInfo().then(setD, (e) => setErr(e?.message || '불러오지 못했어요.'));
-  }, [S.view]);
+  }, [view]);
   if (err && !d) return <div className="notice warn">{err}</div>;
   if (!d) return <p className="muted">불러오는 중…</p>;
   const rank = (r: M.DnsRecord) => (r.type === 'MX' ? 0 : /spf1/.test(r.value) ? 1 : /DKIM1/.test(r.value) ? 2 : /DMARC1/.test(r.value) ? 3 : 4);

@@ -12,6 +12,8 @@ import { PK_UNIT, canPerfOrg, findInv, gYear, goalName, goalsOf, invState, perfS
 import { a4Pdf, apvHtml, cleanImage, fitA4, htmlPdf, receiptImage, sealOf, stampOf, wrA4 } from './print';
 import { allocOf, npYears, propCalc, propOf, propYearsOf } from './proposal';
 import { dlErr, firstProject, openModal, pdfText, save, toTab, toast } from './runtime';
+import { attachFile, fileBlob, imageSrc } from '../platform/files';
+import { loadLibs } from '../platform/libs';
 import { addDays, addYear, esc, fdate, josa, newCode, pad, safe, short, shortName, sum, uid, won, ymAdd } from './util';
 import { curWeek, weekStart, wrLast, wrMem, wrTitle } from './work';
 
@@ -185,14 +187,14 @@ export const A={
   saveTev(){const f=S.f,m=S.modal;if(!f.tv_title?.trim()||!f.tv_date){m.err='날짜와 내용을 입력해 주세요.';return render()}const p=proj(m.id);(p.events=p.events||[]).push({date:f.tv_date,kind:f.tv_kind||'기타',title:f.tv_title.trim(),org:S.view});S.modal=null;render();toast('연구단 일정을 등록했어요.')},
   colNew(x){const[pid,kind]=x.split('|');openModal('col',{id:pid,kind},{c_title:kind==='prop'?'제안서 작성 양식':'',c_due:'',c_tpl:'',c_file:null})},
   saveCol(){const f=S.f,m=S.modal;if(!f.c_title?.trim()||!f.c_due){m.err='제목과 마감일을 입력해 주세요.';return render()}const p=proj(m.id);const id='c'+uid();
-    const pk=m.kind==='prop';S.collect.unshift({id,proj:p.id,...(pk?{kind:'prop'}:{}),title:f.c_title.trim(),due:f.c_due,tpl:f.c_tpl||'',by:S.view,subs:{}});if(f.c_file)S.files['col|'+id+'|tpl']=f.c_file;
+    const pk=m.kind==='prop';S.collect.unshift({id,proj:p.id,...(pk?{kind:'prop'}:{}),title:f.c_title.trim(),due:f.c_due,tpl:f.c_tpl||'',by:S.view,subs:{}});if(f.c_file)attachFile('col|'+id+'|tpl',f.c_file,p.id,toast);
     (p.events=p.events||[]).push({date:f.c_due,kind:pk?'제안서 마감':'보고서 마감',title:f.c_title.trim()+' 마감',org:S.view});S.modal=null;S.teamTab=pk?'prop':'report';render();toast(pk?'제안서 양식을 올렸어요. 참여기관이 내려받아 채워 올릴 수 있어요.':'취합 요청을 올렸어요. 참여기관 화면에 바로 보여요.')},
   colRemind(x){const c=S.collect.find(y=>y.id===x);const p=proj(c.proj);const miss=p.parts.filter(q=>q.status==='수락'&&!c.subs[q.org]).map(q=>S.orgs[q.org].short);toast(`${miss.join(', ')}에 제출 알림을 보냈어요.`)},
-  async colTplDl(x){const c=S.collect.find(y=>y.id===x);try{const f=S.files['col|'+c.id+'|tpl'];await save(c.tpl,f||new Blob([`${c.tpl}\n\n(시연용 샘플 양식이에요. 실제 서비스에서는 총괄기관이 올린 원본 파일이 내려받아져요.)`],{type:'text/plain'}));toast(`${c.tpl}을(를) 내려받았어요.`)}catch(err){toast(dlErr(err))}},
-  async colSubDl(x){const[id,org]=x.split('|');const c=S.collect.find(y=>y.id===id);const p=proj(c.proj);if(!(isLead(p)||org===S.view))return;const sb=c.subs[org];try{const f=S.files['col|'+id+'|'+org];await save(sb.name,f||new Blob([`${sb.name}\n\n(시연용 샘플 파일이에요.)`],{type:'text/plain'}));toast(`${sb.name}을(를) 내려받았어요.`)}catch(err){toast(dlErr(err))}},
-  async colZip(x){const c=S.collect.find(y=>y.id===x);try{if(!window.JSZip)throw new Error('lib');const zip=new JSZip();const root=safe(c.title);const sample=n=>`${n}\n\n(시연용 샘플 파일이에요. 실제 서비스에서는 올린 원본 파일이 들어가요.)`;
-      if(c.tpl)zip.file(`${root}/00_양식/${safe(c.tpl)}`,S.files['col|'+c.id+'|tpl']||sample(c.tpl));
-      const p=proj(c.proj);sortParts(p.parts.filter(q=>q.status==='수락')).forEach((q,i)=>{const s=c.subs[q.org];if(s)zip.file(`${root}/${pad(i+1)}_${safe(q.tier||'총괄')}_${safe(S.orgs[q.org].short)}/${safe(s.name)}`,S.files['col|'+c.id+'|'+q.org]||sample(s.name))});
+  async colTplDl(x){const c=S.collect.find(y=>y.id===x);try{const f=await fileBlob(S.files['col|'+c.id+'|tpl']);await save(c.tpl,f||new Blob([`${c.tpl}\n\n(시연용 샘플 양식이에요. 실제 서비스에서는 총괄기관이 올린 원본 파일이 내려받아져요.)`],{type:'text/plain'}));toast(`${c.tpl}을(를) 내려받았어요.`)}catch(err){toast(dlErr(err))}},
+  async colSubDl(x){const[id,org]=x.split('|');const c=S.collect.find(y=>y.id===id);const p=proj(c.proj);if(!(isLead(p)||org===S.view))return;const sb=c.subs[org];try{const f=await fileBlob(S.files['col|'+id+'|'+org]);await save(sb.name,f||new Blob([`${sb.name}\n\n(시연용 샘플 파일이에요.)`],{type:'text/plain'}));toast(`${sb.name}을(를) 내려받았어요.`)}catch(err){toast(dlErr(err))}},
+  async colZip(x){const c=S.collect.find(y=>y.id===x);try{await loadLibs();const zip=new JSZip();const root=safe(c.title);const sample=n=>`${n}\n\n(시연용 샘플 파일이에요. 실제 서비스에서는 올린 원본 파일이 들어가요.)`;
+      if(c.tpl)zip.file(`${root}/00_양식/${safe(c.tpl)}`,S.files['col|'+c.id+'|tpl']?fileBlob(S.files['col|'+c.id+'|tpl']):sample(c.tpl));
+      const p=proj(c.proj);sortParts(p.parts.filter(q=>q.status==='수락')).forEach((q,i)=>{const s=c.subs[q.org];if(s)zip.file(`${root}/${pad(i+1)}_${safe(q.tier||'총괄')}_${safe(S.orgs[q.org].short)}/${safe(s.name)}`,S.files['col|'+c.id+'|'+q.org]?fileBlob(S.files['col|'+c.id+'|'+q.org]):sample(s.name))});
       await save(`${root}.zip`,await zip.generateAsync({type:'blob'}));toast('취합 자료를 ZIP으로 내려받았어요.')}catch(err){toast(dlErr(err))}},
   propOpen(x){S.menu='proposal';S.propYr=0;S.propSel=x;S.modal=null;render();window.scrollTo(0,0)},
   propYr(x){S.propYr=+x;render()},
@@ -296,8 +298,10 @@ export const A={
   capSample(){const r={id:'r'+uid(),date:'2026-11-07',time:'12:40',vendor:'한솥가든',amount:132000,card:'법인카드 ****-1234',lines:[['점심 정식 5인',132000]],by:me()?.id};r.img=receiptImage(r);
     S.cap={...r,reading:true};render();setTimeout(()=>{if(!S.cap)return;Object.assign(S.cap,suggest(S.cap),{reading:false,how:'sample',note:'샘플 영수증은 미리 정한 값을 보여줘요.'});render()},900)},
   capCancel(){S.cap=null;render()},
-  capSend(){const c=S.cap;const amt=+c.amount||0;const po=pickOpts(c.sub);c.err=!c.date?'사용일을 입력해 주세요.':!c.vendor?'가맹점을 입력해 주세요.':amt<=0?'금액을 입력해 주세요.':!c.proj?'과제를 골라 주세요.':po&&!c.meeting&&!((c.att||[]).length+(c.exp||[]).length)?`${po.title}을 골라 주세요.`:dayConflicts(c.sub,c.date,c.att||[]).length?'같은 날 겹치는 사람을 빼 주세요.':'';
+  async capSend(){const c=S.cap;const amt=+c.amount||0;const po=pickOpts(c.sub);c.err=!c.date?'사용일을 입력해 주세요.':!c.vendor?'가맹점을 입력해 주세요.':amt<=0?'금액을 입력해 주세요.':!c.proj?'과제를 골라 주세요.':po&&!c.meeting&&!((c.att||[]).length+(c.exp||[]).length)?`${po.title}을 골라 주세요.`:dayConflicts(c.sub,c.date,c.att||[]).length?'같은 날 겹치는 사람을 빼 주세요.':'';
     const p=proj(c.proj);if(!c.err){const left=budgetOf(p,S.view,c.item)-spentOf(p,S.view,c.item);if(amt>left)c.err=`${c.item} 잔액이 ${won(amt-left)} 부족해요.`}if(c.err)return render();
+    // 찍은 사진은 그 창에서만 열리는 blob: 주소라서, 저장 전에 파일로 올려 오래 쓰는 주소로 바꿔요
+    if(c.file&&String(c.img||'').startsWith('blob:')){try{c.img=await imageSrc(c.file)}catch(err){c.err=err?.message||'영수증 사진을 올리지 못했어요.';return render()}}
     const r={id:c.id||'r'+uid(),date:c.date,time:c.time,vendor:c.vendor,amount:amt,card:c.card||'법인카드',lines:c.lines,by:c.by||me()?.id,img:c.img,st:'new'};S.receipts.push(r);
     const mt=c.meeting&&S.meetings.find(x=>x.id===c.meeting);
     makeEntryFromReceipt(r,{proj:c.proj,item:c.item,sub:c.sub,meeting:c.meeting||null,desc:mt?`${mt.topic} 회의비`:`${c.vendor} ${c.sub}`,att:c.att||[],exp:c.exp||[]});
@@ -353,11 +357,11 @@ export const A={
     S.modal=null;S.menu='library';S.libSel=p.id;S.tab='overview';S.sub='cards';render();window.scrollTo(0,0);toast(`${p.short}을(를) 자료실로 옮겼어요.`)},
   libOpen(x){S.libSel=x;S.menu='library';S.modal=null;render();window.scrollTo(0,0)},libBack(){S.libSel=null;render()},
   libRestore(x){const p=proj(x);delete p.archived;const cy=curY(p);if(cy)delete cy.closed;p.phase='추진';p.history.unshift(`${fdate(TODAY)} 진행 중으로 되돌림`);S.libSel=null;toTab(p.id,{psub:'summary'});toast(`${p.short}을(를) 진행 중으로 되돌렸어요.`)},
-  async libZip(x){const [pid,no]=String(x).split('|');const p=proj(pid);const y=no?yearOf(p,no):null;try{if(!window.JSZip)throw new Error('lib');toast('자료를 모으는 중이에요. 증빙이 많으면 시간이 걸려요…');const zip=new JSZip();const root=`${safe(p.short)}_${y?y.no+'차년도_':''}${safe(p.name)}`;
+  async libZip(x){const [pid,no]=String(x).split('|');const p=proj(pid);const y=no?yearOf(p,no):null;try{await loadLibs();toast('자료를 모으는 중이에요. 증빙이 많으면 시간이 걸려요…');const zip=new JSZip();const root=`${safe(p.short)}_${y?y.no+'차년도_':''}${safe(p.name)}`;
       const sc=libScope(p,y);const docs=sc.docs;docs.forEach((d,i)=>zip.file(`${root}/01_문서/${pad(i+1)}_${safe(d.kind)}_${safe(d.name)}.txt`,d.body||(d.paras||[]).join('\n\n')));
       const aps=sc.aps;for(const [i,a] of aps.entries())zip.file(`${root}/02_전자결재/${pad(i+1)}_${safe(a.no)}_${safe(a.title)}.pdf`,await htmlPdf(apvHtml(a)));
       const es=sc.es;const head=['순번','집행일자','비목','세부유형','내용','거래처','금액','증빙상태'];const rows=[];
-      for(const [i,e] of es.entries()){const fd=`${root}/03_증빙/${pad(i+1)}_${e.date}_${safe(e.sub)}_${safe(e.desc)}`;let n=0;for(const d of docsFor(e)){if(d.kind==='exempt'||evState(e,d)!=='O')continue;n++;const file=S.files[keyOf(e,d)];zip.file(`${fd}/${pad(n)}_${safe(short(d.n))}.pdf`,file&&file.type==='application/pdf'?file:await a4Pdf(e,d))}rows.push([i+1,e.date,e.item,e.sub,e.desc,e.vendor||'',e.amount,evSum(e).ok?'완료':'미비'])}
+      for(const [i,e] of es.entries()){const fd=`${root}/03_증빙/${pad(i+1)}_${e.date}_${safe(e.sub)}_${safe(e.desc)}`;let n=0;for(const d of docsFor(e)){if(d.kind==='exempt'||evState(e,d)!=='O')continue;n++;const file=S.files[keyOf(e,d)];zip.file(`${fd}/${pad(n)}_${safe(short(d.n))}.pdf`,file&&file.type==='application/pdf'?await fileBlob(file):await a4Pdf(e,d))}rows.push([i+1,e.date,e.item,e.sub,e.desc,e.vendor||'',e.amount,evSum(e).ok?'완료':'미비'])}
       zip.file(`${root}/00_집행내역.csv`,'\ufeff'+[head,...rows].map(r=>r.map(c=>{const v=String(c);return /[",\n]/.test(v)?`"${v.replace(/"/g,'""')}"`:v}).join(',')).join('\r\n'));
       await save(`${root}.zip`,await zip.generateAsync({type:'blob'}));toast('과제 자료를 ZIP으로 내려받았어요.')}catch(err){toast(dlErr(err))}},
   fmTab(x){S.fm.tab=x;render()},fmSel(x){S.fm.sel=x;render()},fmTsel(x){S.fm.tsel=x;render()},fmItem(x){S.fm.item=x;render()},
@@ -415,12 +419,12 @@ export const A={
     if(S.modal?.k!=='evidence')S.modal=null;render();toast('결재가 끝났어요. 내부결재문서 증빙이 O가 됐어요.')},
   previewDoc(x){const{e,i}=entryDoc(x);S.modal={k:'a4',id:e.id,i,back:S.modal?.k==='evidence'};render()},
   async dlDoc(x){const{e,d}=entryDoc(x);const m=S.modal;try{toast('A4 PDF를 만드는 중이에요…');const file=S.files[keyOf(e,d)];
-      const blob=file&&file.type==='application/pdf'?file:await a4Pdf(e,d);await save(`${e.date}_${safe(e.sub)}_${safe(short(d.n))}.pdf`,blob);toast('A4 PDF를 내려받았어요.')}
+      const blob=file&&file.type==='application/pdf'?await fileBlob(file):await a4Pdf(e,d);await save(`${e.date}_${safe(e.sub)}_${safe(short(d.n))}.pdf`,blob);toast('A4 PDF를 내려받았어요.')}
     catch(err){if(m){m.err=dlErr(err);render()}else toast(dlErr(err))}},
   async dlEntry(x){const e=S.entries.find(y=>y.id===+x);const ds=docsFor(e).filter(d=>d.kind!=='exempt'&&evState(e,d)==='O');
     if(!ds.length){toast('O인 증빙이 없어요. 먼저 증빙을 채워 주세요.');return}
-    try{if(!window.JSZip)throw new Error('lib');toast(`${ds.length}개 서류를 A4 PDF로 만드는 중이에요…`);const zip=new JSZip();const folder=`${e.date}_${safe(e.item)}_${safe(e.sub)}_${safe(e.desc)}`;
-      let n=0;for(const d of ds){n++;const file=S.files[keyOf(e,d)];const blob=file&&file.type==='application/pdf'?file:await a4Pdf(e,d);zip.file(`${folder}/${pad(n)}_${safe(short(d.n))}.pdf`,blob)}
+    try{await loadLibs();toast(`${ds.length}개 서류를 A4 PDF로 만드는 중이에요…`);const zip=new JSZip();const folder=`${e.date}_${safe(e.item)}_${safe(e.sub)}_${safe(e.desc)}`;
+      let n=0;for(const d of ds){n++;const file=S.files[keyOf(e,d)];const blob=file&&file.type==='application/pdf'?await fileBlob(file):await a4Pdf(e,d);zip.file(`${folder}/${pad(n)}_${safe(short(d.n))}.pdf`,blob)}
       const miss=docsFor(e).filter(d=>d.kind!=='exempt'&&evState(e,d)==='X');if(miss.length)zip.file(`${folder}/00_미비 서류.txt`,miss.map(d=>'- '+d.n).join('\n'));
       await save(`${folder}.zip`,await zip.generateAsync({type:'blob'}));toast(`${ds.length}개 서류를 A4 PDF로 내려받았어요.${miss.length?` 미비 ${miss.length}개는 목록으로 넣었어요.`:''}`)}
     catch(err){if(S.modal?.k==='evidence'){S.modal.err=dlErr(err);render()}else toast(dlErr(err))}},
@@ -461,12 +465,12 @@ export const CHANGE={
   tabOpen(e){const v=e.target.value;if(v)toTab(v,{psub:'summary'})},
   stampUp(e){const f=e.target.files&&e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>cleanImage(r.result,img=>{if(!img){toast('이미지를 읽지 못했어요.');return}S.stamps[me().id]={kind:'image',img};render();toast('도장 이미지를 저장했어요.')});r.readAsDataURL(f)},
   sealUp(e){const f=e.target.files&&e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>cleanImage(r.result,img=>{if(!img){toast('이미지를 읽지 못했어요.');return}Object.assign(sealOf(S.view),{kind:'image',img});render();toast('직인 이미지를 저장했어요.')});r.readAsDataURL(f)},
-  colUp(e){const t=e.target,id=t.dataset.x,file=t.files&&t.files[0];if(!file)return;const c=S.collect.find(x=>x.id===id);S.files['col|'+id+'|'+S.view]=file;c.subs[S.view]={name:file.name,date:TODAY,by:me().id};render();toast(c.kind==='prop'?`${file.name}을(를) 올렸어요. 우리 기관과 총괄기관만 볼 수 있어요.`:`${file.name}을(를) 올렸어요. 연구단 모든 기관이 볼 수 있어요.`)},
+  colUp(e){const t=e.target,id=t.dataset.x,file=t.files&&t.files[0];if(!file)return;const c=S.collect.find(x=>x.id===id);attachFile('col|'+id+'|'+S.view,file,c.proj,toast);c.subs[S.view]={name:file.name,date:TODAY,by:me().id};render();toast(c.kind==='prop'?`${file.name}을(를) 올렸어요. 우리 기관과 총괄기관만 볼 수 있어요.`:`${file.name}을(를) 올렸어요. 연구단 모든 기관이 볼 수 있어요.`)},
   colTpl(e){const file=e.target.files&&e.target.files[0];if(!file)return;S.f.c_file=file;S.f.c_tpl=file.name;render()},
   setMe(e){S.me=e.target.value;if(S.auth)S.auth.pid=S.me;S.apv.doc=null;S.apv.edit=null;render();toast(`${person(S.me).name}님 화면으로 바꿨어요.`)},
   apvFiles(e){S.apv.edit.files=[...S.apv.edit.files,...[...e.target.files].map(x=>x.name)];render()},
   setView(e){S.view=e.target.value;S.me=null;S.openTabs=null;S.teamF='all';S.teamSel=null;S.propSel=null;S.libSel=null;S.apv={box:'home',doc:null,edit:null,q:'',comment:''};S.mwiz=null;S.cap=null;S.signup=null;S.newEntry=null;S.evf.proj='all';if(!['overview','meet','receipt','evid','library'].includes(S.tab)&&!live(proj(S.tab),S.view)){S.tab='overview';S.sub='cards'}render();toast(`${S.orgs[S.view].short} 화면으로 바꿨어요.`)},
-  pickEv(ev){const t=ev.target;const file=t.files[0];if(!file)return;const{e,d}=entryDoc(t.dataset.x);S.files[keyOf(e,d)]=file;e.ev[d.n]='O';render()},
+  pickEv(ev){const t=ev.target;const file=t.files[0];if(!file)return;const{e,d}=entryDoc(t.dataset.x);e.ev[d.n]='O';attachFile(keyOf(e,d),file,e.proj,msg=>{e.ev[d.n]='X';toast(msg);render()})},
   evItem(e){S.evf.item=e.target.value;S.evf.sub='all';render()},
   evSub(e){S.evf.sub=e.target.value;render()},
   capPhoto(e){const file=e.target.files[0];if(!file)return;S.cap={img:URL.createObjectURL(file),file,card:'법인카드',by:me()?.id,lines:[]};readReceipt(file)},

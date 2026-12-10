@@ -95,7 +95,7 @@ export function svcCalendarEvents(): any[] {
   return out;
 }
 
-/** 첨부 파일 (보고서): S.files['svc|용역|보고서'] = {name,type,size,data} */
+/** 첨부 파일 (보고서): S.files['svc|용역|보고서'] = FileRef {id,name,type,size} (platform/files.ts) */
 export const fileKey = (svcId: string, repId: string) => `svc|${svcId}|${repId}`;
 
 /** 시연용 예시 용역 (가상 데이터) */

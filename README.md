@@ -92,7 +92,8 @@ ui/          여러 화면이 함께 쓰는 부품 (In, Field, Btn, Nav, MonthGr
 layout/      틀 (Shell, TopBar, MainBody, DemoBar)
 pages/       메뉴별 화면 (admin, approval, team, proposal, perf, staff, settings …)
 modals/      팝업 36종 (ModalHost)
-platform/    바깥과 연결 (api, 서버 저장 sync, 서버용 동작 serverActions, AI, PDF)
+platform/    바깥과 연결 (api, 서버 저장 sync, 첨부 files, PDF·ZIP 도구 libs, 서버용 동작 serverActions, AI, PDF)
+test/        계산 함수 테스트 (vitest)
 ```
 
 - 버튼은 `data-a="동작"` `data-x="값"`, 입력은 `data-b="이름"`으로 `core/actions`의 `A`와 연결돼요 (`core/events`가 한곳에서 받아요).
@@ -109,6 +110,7 @@ state/     불러오기(StateService)와 저장(SyncService) — 기관별 권�
 project/   연구단 참여 신청 · 1회용 초대번호 · 초대할 기관 찾기
 ai/        Anthropic API 프록시 (API 키는 서버에만)
 store/     records · org_docs · project_orgs 표
+file/      첨부 파일 저장소 (/api/files), 예전 첨부 옮기기, 안 쓰는 파일 정리
 security/  세션 쿠키 + CSRF + CSP, 계정이 멈추면 바로 로그아웃
 demo/      시연 데이터 넣기 (DEMO_SEED=true일 때만)
 billing/   구독·용량: 요금 계산, 계약 인원·저장 공간 한도, 중지된 회사 막기
@@ -120,6 +122,16 @@ mail/      자체 메일: 메일 서버(Stalwart)와 JMAP(HTTPS)으로 연결, �
 
 화면 데이터는 종류(`kind`)별 JSON 문서로 `records` 표에 저장하고, 권한 확인에 필요한 값(소유 기관·과제)만 열로 뽑아 둬요.
 화면은 `/api/state`로 한 번에 불러오고, 바뀐 문서만 `/api/sync`로 보내요 (0.6초씩 모아서).
+창으로 돌아올 때와 1분마다 `/api/state/version`(짧은 표식)만 물어보고, 다른 사람이 바꿨을 때만 전체를 다시 받아요.
+
+**첨부 파일은 문서와 따로** `files` 표에 저장해요 (`POST /api/files` → `{id,name,type,size}`).
+문서(`S.files`, 영수증 `img` 등)에는 이 정보나 `/api/files/{id}` 주소만 남아서 불러오기가 가벼워요.
+
+- 화면에서 파일을 붙일 때는 `platform/files.ts`의 `attachFile(키, 파일, 과제)`를 쓰고, 꺼낼 때는 `fileBlob()`·`fileUrl()`을 써요. `S.files`에 브라우저 `File`을 직접 넣지 마세요 (JSON으로 바꾸면 `{}`가 돼 저장되지 않아요).
+- 받을 수 있는 사람: 올린 기관, 과제(`proj`)를 붙여 올렸으면 그 과제에 수락한 참여 기관. 이미지·PDF만 브라우저에서 바로 열리고 나머지는 내려받기로만 가요.
+- 서버가 켜질 때 예전처럼 문서 안에 `data:` 글자로 들어 있던 첨부를 `files`로 옮겨요. 어떤 문서에도 남지 않은 파일은 하루 뒤 새벽에 지워요.
+- 저장 공간 = 문서 크기(`records.bytes`, 저장할 때 같이 적어 둬요) + 기관 설정 + 첨부 크기.
+- PDF·ZIP 도구(jspdf·html2canvas·jszip)는 처음 화면에 싣지 않고 쓸 때 받아요 (`platform/libs.ts`의 `loadLibs`).
 
 | 종류 | 누가 보나 | 누가 고치나 |
 | --- | --- | --- |
@@ -203,6 +215,8 @@ Carnot 운영팀이 고객사를 관리하는 화면이에요. 주소는 `https:
 
 ```bash
 cd frontend && npm run build              # 타입 검사 + 빌드
+cd frontend && npm test                   # 예산·증빙·첨부 계산 테스트 (vitest)
+cd frontend && npm run lint               # 오류 0이어야 해요 (any는 경고로만 — 타입을 붙여 가며 줄이는 중)
 cd backend && ./gradlew test              # 권한 규칙·흐름 테스트 (PostgreSQL carnot_test 필요)
 # 메일 주고받기 시험: 메일 서버가 있을 때만 MAILSRV_TEST_URL·MAILSRV_TEST_ADMIN·MAILSRV_TEST_PASSWORD 를 주고 실행
 ```
@@ -219,7 +233,8 @@ cd backend && ./gradlew test              # 권한 규칙·흐름 테스트 (Pos
 ## 다음 단계 (아직 안 한 것)
 
 - 결재·양식 관리 같은 다른 메뉴의 권한 세분화 (지금은 급여·연구비만 열람 권한으로 나눠요)
-- 첨부 파일을 DB 대신 S3 호환 저장소로 (지금은 문서 안에 들어가요)
+- 첨부 파일을 DB(`files` 표) 대신 S3 호환 저장소로 (`FileService`만 바꾸면 돼요)
+- 큰 화면 파일 나누기: `modals/ModalHost.tsx`(창별 파일), `core/actions.js`(메뉴별 동작 파일)
 - 같은 문서를 두 사람이 동시에 고칠 때 충돌 알림 (지금은 나중에 저장한 쪽이 남아요. `records.version`을 쓰면 돼요)
 - 대학 통합인증(SSO: OIDC·SAML) 연결
 - 메일 다음 단계: 계정 사용 중지 시 메일함도 멈추기, 메일 용량을 구독 저장 공간에 합치기, 서명·자동 응답, 받은 첨부를 증빙·자료실로 저장, 기존 메일(IMAP) 연결

@@ -18,9 +18,10 @@ export function MailPage({ folder }: { folder: string }) {
   useS();
   const [st, setSt] = useState<Status | null>(null);
   const [err, setErr] = useState('');
+  const who = S.me; // 다른 사람으로 바뀌면 다시 불러와요 (S는 전역이라 값으로 꺼내 둬요)
   useEffect(() => {
     M.status().then(setSt, (e) => setErr(errMsg(e)));
-  }, [S.me]);
+  }, [who]);
   if (err) return <div className="notice warn">{err}</div>;
   if (!st) return <p className="muted">불러오는 중…</p>;
   if ((st as any).feature === false) return <div className="notice">메일 기능을 구독하지 않았어요. 기관 관리자에게 문의해 주세요.</div>;
@@ -368,11 +369,12 @@ function Compose({ init, onDone }: { init: Draft; onDone: (sent: boolean) => voi
 
 /** 왼쪽 메뉴가 그려질 때 한 번, 그리고 1분마다 안 읽은 메일 수를 가져와요 */
 export function useMailUnread() {
+  const who = S.me;
   useEffect(() => {
     if (!S.auth || !hasFeature('mail')) return;
     M.refreshUnread();
     const t = setInterval(M.refreshUnread, 60000);
     return () => clearInterval(t);
-  }, [S.me]);
+  }, [who]);
 }
 

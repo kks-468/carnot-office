@@ -105,12 +105,13 @@ public class SubscriptionService {
             rs.getString("memo"))).optional();
     }
 
-    /** 계정 수(중지 제외)와 저장 용량(문서·설정·첨부 바이트 합) */
+    /** 계정 수(중지 제외)와 저장 용량(문서·설정·첨부 바이트 합 — 문서 크기는 저장할 때 bytes 칸에 적어 둔 값) */
     public Usage usage(String orgId) {
         int users = db.sql("SELECT count(*) FROM users WHERE org_id = ? AND status <> '중지'").param(orgId).query(Integer.class).single();
         long storage = db.sql("""
-            SELECT coalesce((SELECT sum(octet_length(data::text)) FROM records WHERE org_id = :o), 0)
-                 + coalesce((SELECT sum(octet_length(data::text)) FROM org_docs WHERE org_id = :o), 0)
+            SELECT coalesce((SELECT sum(bytes) FROM records WHERE org_id = :o), 0)
+                 + coalesce((SELECT sum(bytes) FROM org_docs WHERE org_id = :o), 0)
+                 + coalesce((SELECT sum(size) FROM files WHERE org_id = :o), 0)
             """).param("o", orgId).query(Long.class).single();
         return new Usage(users, storage);
     }
@@ -121,8 +122,9 @@ public class SubscriptionService {
         db.sql("""
             SELECT o.id,
               (SELECT count(*) FROM users u WHERE u.org_id = o.id AND u.status <> '중지') AS users,
-              coalesce((SELECT sum(octet_length(r.data::text)) FROM records r WHERE r.org_id = o.id), 0)
-                + coalesce((SELECT sum(octet_length(d.data::text)) FROM org_docs d WHERE d.org_id = o.id), 0) AS storage
+              coalesce((SELECT sum(r.bytes) FROM records r WHERE r.org_id = o.id), 0)
+                + coalesce((SELECT sum(d.bytes) FROM org_docs d WHERE d.org_id = o.id), 0)
+                + coalesce((SELECT sum(f.size) FROM files f WHERE f.org_id = o.id), 0) AS storage
             FROM organizations o
             """).query((rs, i) -> m.put(rs.getString(1), new Usage(rs.getInt(2), rs.getLong(3)))).list();
         return m;

@@ -6,6 +6,8 @@ import { SEAL_RED, TODAY } from './catalog';
 import { docsFor, evState, formDefaults, keyOf } from './evidence';
 import { me, person, personLv, proj } from './org';
 import { addDays, eok, esc, fdate, short, won } from './util';
+import { fileUrl } from '../platform/files';
+import { loadLibs } from '../platform/libs';
 import { curWeek, wRange, wrKey, wrLast, wrMem, wrTitle } from './work';
 
 export function receiptImage(r){
@@ -24,7 +26,7 @@ export function receiptImage(r){
 export function a4Model(e,d){
   const k=keyOf(e,d);const made=S.made[k];const file=S.files[k];const st=evState(e,d);
   if(d.src==='form'||d.src==='approval'){const base=formDefaults(e,d);const m=made?.form||base;return{kind:'doc',title:m.title,rows:m.rows,table:m.table||base.table,body:m.body,appr:d.src==='approval'?(made?.approved?made.line:defaultLine(e.org,'exec',e.amount).map(l=>({role:l.type==='기안'?'기안':personLv(person(l.pid))||person(l.pid)?.role,name:person(l.pid)?.name,date:null}))):null,sample:!made?.form&&!made?.docId&&st==='O'}}
-  if(file&&/^image\//.test(file.type))return{kind:'img',title:short(d.n),fileUrl:URL.createObjectURL(file)};
+  if(file&&/^image\//.test(file.type))return{kind:'img',title:short(d.n),fileUrl:fileUrl(file)};
   if(made?.receipt){const r=S.receipts.find(x=>x.id===made.receipt);return{kind:'img',title:'카드매출전표',img:r.img,caption:`${r.vendor} · ${fdate(r.date)} · ${won(r.amount)} · ${r.card}`}}
   if(file)return{kind:'file',file};
   return{kind:'doc',title:short(d.n),rows:[['서류',d.n]],body:'프로토타입 가상 증빙입니다.\n실제 서비스에서는 첨부한 원본 파일이 A4 크기로 들어가요.',sample:true};
@@ -45,7 +47,7 @@ export function a4Html(e,d){
 export async function a4Pdf(e,d){return htmlPdf(a4Html(e,d))}
 export function fitA4(el){let fs=11.5;el.style.setProperty('--wfs',fs+'px');while(el.scrollHeight>1124&&fs>8){fs-=.5;el.style.setProperty('--wfs',fs+'px')}return fs}
 export async function htmlPdf(html,opt){
-  if(!window.html2canvas||!window.jspdf)throw new Error('lib');
+  await loadLibs();
   const stage=document.getElementById('a4stage');stage.innerHTML=html;
   const imgs=[...stage.querySelectorAll('img')];await Promise.all(imgs.map(i=>i.complete?0:new Promise(r=>{i.onload=i.onerror=r})));
   try{await document.fonts?.ready}catch(_){}

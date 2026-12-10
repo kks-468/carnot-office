@@ -7,6 +7,7 @@ import { save, toast } from '../core/runtime';
 import { PageHead, Stats } from '../ui/primitives';
 import { canRevenue } from '../core/acl';
 import { SVC_STATUS, delSvc, fileKey, manwon, money, newSvc, saveSvc, svcById, svcs, uid, vatOf, won, type Svc, type SvcStatus } from './svcData';
+import { attachFile, fileBlob } from '../platform/files';
 
 const stChip = (s: string) => (s === '진행 중' ? 'info' : s === '완료' ? 'good' : s === '중단' ? 'bad' : '');
 const dday = (d: string) => {
@@ -287,22 +288,19 @@ function Reports({ x, upd }: { x: Svc; upd: (p: Partial<Svc>) => void }) {
     upd({ reports: [...x.reports, { id: uid('sr'), title: d.title.trim(), due: d.due }] });
     setD({ title: '', due: '' });
   };
-  const attach = (rid: string, f?: File) => {
+  // 보고서 파일 붙이기: 서버 모드에서는 파일 저장소에 올리고 문서에는 이름·크기·id만 남겨요 (platform/files.ts)
+  const attach = async (rid: string, f?: File) => {
     if (!f) return;
-    if (f.size > 20 * 1024 * 1024) return toast('파일은 20MB까지 올릴 수 있어요.');
-    const rd = new FileReader();
-    rd.onload = () => {
-      S.files[fileKey(x.id, rid)] = { name: f.name, type: f.type || 'application/octet-stream', size: f.size, data: String(rd.result) };
-      set(rid, { submitted: list.find((r) => r.id === rid)?.submitted || '' });
-      toast('파일을 붙였어요.');
-    };
-    rd.readAsDataURL(f);
+    if (await attachFile(fileKey(x.id, rid), f, undefined, toast)) toast('파일을 붙였어요.');
   };
   const down = async (rid: string) => {
     const f = S.files[fileKey(x.id, rid)];
-    if (!f) return;
-    const blob = await (await fetch(f.data)).blob();
-    await save(f.name, blob);
+    try {
+      const blob = await fileBlob(f);
+      if (blob) await save(f.name, blob);
+    } catch {
+      toast('파일을 받지 못했어요.');
+    }
   };
   return (
     <section className="card" style={{ marginTop: 12 }}>

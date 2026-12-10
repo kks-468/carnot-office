@@ -33,9 +33,11 @@ public class SyncService {
     private final OrgRepository orgs;
     private final ObjectMapper om;
     private final kr.carnot.office.billing.SubscriptionService subs;
+    private final StateVersion version;
 
-    public SyncService(RecordRepository records, UserRepository users, OrgRepository orgs, ObjectMapper om, kr.carnot.office.billing.SubscriptionService subs) {
+    public SyncService(RecordRepository records, UserRepository users, OrgRepository orgs, ObjectMapper om, kr.carnot.office.billing.SubscriptionService subs, StateVersion version) {
         this.subs = subs;
+        this.version = version;
         this.records = records;
         this.users = users;
         this.orgs = orgs;
@@ -45,13 +47,15 @@ public class SyncService {
     public record Item(String kind, String id, JsonNode data) {}
     public record Batch(List<Item> upserts, List<Item> deletes, Map<String, JsonNode> docs) {}
     public record Rejected(String kind, String id, String message) {}
-    public record Result(int applied, List<Rejected> rejected, List<Item> corrected) {}
+    /** prev = 저장 전 표식, version = 저장 뒤 표식. 화면이 가진 표식이 prev와 같으면 그 사이 다른 사람의 변경이 없었다는 뜻이라 version으로 바꿔 둬요. */
+    public record Result(int applied, List<Rejected> rejected, List<Item> corrected, String prev, String version) {}
 
     @Transactional
     public Result apply(CurrentUser u, Batch b) {
         int applied = 0;
         List<Rejected> rejected = new ArrayList<>();
         List<Item> corrected = new ArrayList<>();
+        String prev = version.of(u.orgId());
         Ctx c = new Ctx(u);
         // 저장 공간을 다 썼으면 새로 쓰는 건 막고 지우기만 받아요
         String full = null;
@@ -100,7 +104,7 @@ public class SyncService {
                 records.putOrgDoc(u.orgId(), e.getKey(), e.getValue());
                 applied++;
             }
-        return new Result(applied, rejected, corrected);
+        return new Result(applied, rejected, corrected, prev, version.of(u.orgId()));
     }
 
     /** 요청 하나를 처리하는 동안 쓰는 값들 */

@@ -33,7 +33,10 @@ export const DOC_KEYS = ['expGroups', 'pay', 'ins', 'rkind', 'raises', 'payFree'
 const PAY_KEYS = new Set(['pay', 'payFree', 'pgrade', 'raises', 'leaveAdj', 'grades', 'leaveSet', 'ins']);
 const PRIVATE = new Set(['notice', 'cevent', 'report', 'appr', 'meeting', 'entry', 'receipt', 'doc', 'sched', 'made', 'file', 'svc']);
 
-export const server = { on: false, me: null as null | { personId: string; orgId: string; admin: boolean } };
+export const server = { on: false, me: null as null | { personId: string; orgId: string; admin: boolean }, version: '' };
+
+/** 올리는 중인 첨부(브라우저 File) — 저장하지 않고, 올리기가 끝나 FileRef로 바뀐 뒤 보내요 (platform/files.ts) */
+const isBlob = (x: unknown) => typeof Blob !== 'undefined' && x instanceof Blob;
 
 let snap = new Map<string, Map<string, string>>();
 let docSnap = new Map<string, string>();
@@ -85,6 +88,7 @@ export function applyState(d: any): void {
   S.creds = {};
   S.temp = {};
   server.me = d.me || null;
+  server.version = d.version || '';
   takeSnapshot();
 }
 
@@ -94,6 +98,7 @@ export function clearData(): void {
   S.creds = {};
   S.temp = {};
   server.me = null;
+  server.version = '';
   takeSnapshot();
 }
 
@@ -114,6 +119,7 @@ function collect(): { upserts: any[]; deletes: any[]; docs: Record<string, unkno
     const seen = new Set<string>();
     for (const [id, x] of entries(k)) {
       seen.add(id);
+      if (isBlob(x)) continue;
       const j = JSON.stringify(x);
       if (old.get(id) === j) continue;
       if (writable(k.kind, id, x)) upserts.push({ kind: k.kind, id, data: x });
@@ -143,7 +149,7 @@ function collect(): { upserts: any[]; deletes: any[]; docs: Record<string, unkno
 let timer: ReturnType<typeof setTimeout> | null = null;
 let busy = false;
 let again = false;
-export const pending = () => !!timer || busy;
+export const pending = () => !!timer || busy || Object.values(S.files || {}).some(isBlob);
 
 async function flush(): Promise<void> {
   timer = null;
@@ -159,9 +165,11 @@ async function flush(): Promise<void> {
   }
   busy = true;
   try {
-    const r = await api<{ applied: number; rejected: { kind: string; id: string; message: string }[]; corrected: { kind: string; id: string; data: any }[] }>('/api/sync', {
+    const r = await api<{ applied: number; rejected: { kind: string; id: string; message: string }[]; corrected: { kind: string; id: string; data: any }[]; prev?: string; version?: string }>('/api/sync', {
       body: { upserts, deletes, docs },
     });
+    // 저장 전 표식이 우리가 가진 것과 같으면 그 사이 다른 변경이 없었으니, 저장 뒤 표식을 우리 것으로 해요
+    if (r.prev && r.prev === server.version && r.version) server.version = r.version;
     // 보낸 모습을 '저장된 모습'으로 기억해요 (실패하면 그대로 두어 다음에 다시 보내요)
     marks.forEach((f) => f());
     if (r.corrected?.length) {
@@ -208,7 +216,15 @@ function schedule(ms = 600): void {
   timer = setTimeout(flush, ms);
 }
 
-/** 서버 모드에서 저장을 켜요. 다른 사람이 바꾼 내용은 창으로 돌아올 때와 1분마다 다시 불러와요. */
+/** 서버의 표식이 우리 것과 다를 때만 전체를 다시 받아요 (평소엔 짧은 표식만 오가요). */
+export async function reloadIfChanged(): Promise<boolean> {
+  const v = await api<{ version: string }>('/api/state/version');
+  if (v.version && v.version === server.version) return false;
+  await reload();
+  return true;
+}
+
+/** 서버 모드에서 저장을 켜요. 다른 사람이 바꾼 내용은 창으로 돌아올 때와 1분마다 확인해서, 바뀌었을 때만 다시 불러와요. */
 export function startSync(): void {
   if (!server.on) return;
   onRender(() => {
@@ -216,7 +232,7 @@ export function startSync(): void {
   });
   const refresh = () => {
     if (!server.me || pending() || S.modal || document.activeElement?.matches?.('input,textarea,select')) return;
-    reload().catch(() => {});
+    reloadIfChanged().catch(() => {});
   };
   window.addEventListener('focus', refresh);
   setInterval(refresh, 60_000);

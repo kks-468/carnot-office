@@ -33,9 +33,11 @@ public class StateService {
     private final JdbcClient db;
     private final ObjectMapper om;
     private final kr.carnot.office.billing.SubscriptionService subs;
+    private final StateVersion version;
 
-    public StateService(RecordRepository records, UserRepository users, JdbcClient db, ObjectMapper om, kr.carnot.office.billing.SubscriptionService subs) {
+    public StateService(RecordRepository records, UserRepository users, JdbcClient db, ObjectMapper om, kr.carnot.office.billing.SubscriptionService subs, StateVersion version) {
         this.subs = subs;
+        this.version = version;
         this.records = records;
         this.users = users;
         this.db = db;
@@ -48,6 +50,8 @@ public class StateService {
     public ObjectNode load(CurrentUser u) {
         ObjectNode out = om.createObjectNode();
         String me = u.orgId();
+        // 읽기 전에 표식을 먼저 정해요: 읽는 사이에 바뀐 것은 다음 확인 때 다시 받게
+        out.put("version", version.of(me));
 
         // ---- 보는 사람과 열람 권한 ----
         AccessRules.Viewer viewer = viewer(u);
