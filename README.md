@@ -86,16 +86,18 @@ docker compose up -d --build  # http://서버:8080
 ### 화면 (`frontend/src`)
 
 ```
-core/        프로토타입의 업무 로직 (예산·인건비·증빙·결재선·성과 계산, 동작 A, 시연 데이터)
+core/        프로토타입의 업무 로직 (예산·인건비·증빙·결재선·성과 계산, 시연 데이터)
+  actions.js 버튼 동작 모음 A — 영역별 동작은 core/act/(work·auth·project·staff·research·settings·approval)에서 합쳐요
   state.ts   화면 상태 S 하나와 render() — S를 바꾸고 render()를 부르면 다시 그려요
 ui/          여러 화면이 함께 쓰는 부품 (In, Field, Btn, Nav, MonthGrid, Picker …)
 layout/      틀 (Shell, TopBar, MainBody, DemoBar)
 pages/       메뉴별 화면 (admin, approval, team, proposal, perf, staff, settings …)
-modals/      팝업 36종 (ModalHost)
+modals/      입력 창 38종 — ModalHost가 창 종류(k)로 고르고, 영역별 파일(ProjectModals·WorkModals·AccountModals·ResearchModals)에 나눠 있어요. 공통 틀은 parts.tsx
 platform/    바깥과 연결 (api, 서버 저장 sync, 첨부 files, PDF·ZIP 도구 libs, 서버용 동작 serverActions, AI, PDF)
 test/        계산 함수 테스트 (vitest)
 ```
 
+- 새 입력 창은 `modals/*Modals.tsx` 표에 `이름: (m, f) => …` 한 줄, 새 버튼 동작은 `core/act/*.js`의 알맞은 파일에 더해요.
 - 버튼은 `data-a="동작"` `data-x="값"`, 입력은 `data-b="이름"`으로 `core/actions`의 `A`와 연결돼요 (`core/events`가 한곳에서 받아요).
 - 입력칸은 `ui/primitives`의 `In`(비제어 입력)을 써요. 타자 치는 중에 다시 그려도 커서가 튀지 않아요.
 - 인쇄용 A4 문서·도장 그림은 `core/print`가 HTML 글로 만들어요 (PDF로 바꾸기 쉬워서).
@@ -234,7 +236,7 @@ cd backend && ./gradlew test              # 권한 규칙·흐름 테스트 (Pos
 
 - 결재·양식 관리 같은 다른 메뉴의 권한 세분화 (지금은 급여·연구비만 열람 권한으로 나눠요)
 - 첨부 파일을 DB(`files` 표) 대신 S3 호환 저장소로 (`FileService`만 바꾸면 돼요)
-- 큰 화면 파일 나누기: `modals/ModalHost.tsx`(창별 파일), `core/actions.js`(메뉴별 동작 파일)
+- 큰 화면 파일 나누기: `pages/team/TeamTabs.tsx`(1,464줄)·`pages/settings/SettingsPage.tsx`(1,403줄)를 탭별 파일로
 - 같은 문서를 두 사람이 동시에 고칠 때 충돌 알림 (지금은 나중에 저장한 쪽이 남아요. `records.version`을 쓰면 돼요)
 - 대학 통합인증(SSO: OIDC·SAML) 연결
 - 메일 다음 단계: 계정 사용 중지 시 메일함도 멈추기, 메일 용량을 구독 저장 공간에 합치기, 서명·자동 응답, 받은 첨부를 증빙·자료실로 저장, 기존 메일(IMAP) 연결

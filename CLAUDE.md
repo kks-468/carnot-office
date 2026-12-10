@@ -17,6 +17,7 @@ cd backend && ./gradlew test   # PostgreSQL carnot_test 필요. 메일 시험은
 
 ## 지킬 규칙
 - 첨부는 `platform/files.ts`(`attachFile`·`fileBlob`·`fileUrl`·`imageSrc`)로만 다뤄요. `S.files`나 문서에 `File`·`blob:` 주소·큰 `data:` 글자를 넣지 마세요.
+- 새 입력 창은 `modals/{Project,Work,Account,Research}Modals.tsx` 표에, 새 버튼 동작은 `core/act/*.js`에 넣어요. `ModalHost.tsx`·`core/actions.js`에 다시 몰아넣지 마세요.
 - PDF·ZIP 라이브러리는 `loadLibs()`로 쓸 때 받아요. `main.tsx`에서 다시 import하지 마세요.
 - 권한은 서버(`state/AccessRules`, `ProjectGuard`)가 정해요. 화면만 막고 끝내지 마세요.
 - 비밀번호·키는 코드에 넣지 않아요 (저장소가 공개). 환경 변수로만.
