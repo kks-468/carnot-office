@@ -1,7 +1,7 @@
 // 홈: 오늘 할 일 요약 (결재, 회사일정, 업무보고, 내 과제, 회의, 업데이트)
 import type { ReactNode } from 'react';
 import { useS } from '../../core/state';
-import { ABSENT, TODAY, UPDATES } from '../../core/catalog';
+import { ABSENT, TODAY } from '../../core/catalog';
 import { me, live, proj, person, visible } from '../../core/org';
 import { apvList } from '../../core/approval';
 import { companyEvents, weekStart, evOn, evKind, evTime, ckCls } from '../../core/work';
@@ -190,24 +190,6 @@ export function HomePage() {
           </ul>
         </HCard>
       </div>
-      <section className="hcard" style={{ marginTop: 14 }}>
-        <div className="row between">
-          <h3 className="h3" style={{ margin: 0 }}>
-            Carnot office 업데이트
-          </h3>
-          <span className="small muted">최근 변경 사항</span>
-        </div>
-        <ul className="hlist upd">
-          {UPDATES.map((u: any, i: number) => (
-            <li key={i}>
-              <span>
-                <span className={`chip ${u.tag === '새 기능' ? 'good' : u.tag === '개선' ? 'info' : ''}`}>{u.tag}</span> {u.t}
-              </span>
-              <span className="small muted num">{fdate(u.d).slice(5)}</span>
-            </li>
-          ))}
-        </ul>
-      </section>
     </>
   );
 }
