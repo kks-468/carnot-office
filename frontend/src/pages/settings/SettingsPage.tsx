@@ -145,7 +145,12 @@ export function SettingsPage() {
                             ) : null}
                           </td>
                           <td className="num small">{p.login || ''}</td>
-                          <td className="small muted">{p.role}</td>
+                          <td>
+                            <label>
+                              <span hidden>{p.name} 직급</span>
+                              <In type="text" id={`pr-${p.id}`} data-prank={p.id} value={p.role || ''} placeholder="예: 선임연구원" style={{ width: 150 }} />
+                            </label>
+                          </td>
                           {jn(ks.map((k, _i) => <td key={_i}>{<MemberKindSel o={o} p={p} k={k} />}</td>))}
                           <td>
                             <label>

@@ -48,6 +48,9 @@ public class SyncService {
     public record Batch(List<Item> upserts, List<Item> deletes, Map<String, JsonNode> docs) {}
     public record Rejected(String kind, String id, String message) {}
     /** prev = 저장 전 표식, version = 저장 뒤 표식. 화면이 가진 표식이 prev와 같으면 그 사이 다른 사람의 변경이 없었다는 뜻이라 version으로 바꿔 둬요. */
+    /** 관리자만 바꾸는 구성원 칸 */
+    static final List<String> ADMIN_ONLY_PERSON = List.of("role", "level", "unit", "hire", "student", "kinds");
+
     public record Result(int applied, List<Rejected> rejected, List<Item> corrected, String prev, String version) {}
 
     @Transactional
@@ -219,6 +222,14 @@ public class SyncService {
                 data.remove("login");
                 data.remove("acct");
                 data.remove("admin");
+                // 직원이 자기 정보를 고칠 때 직급·직위·부서·입사일 등은 관리자만 바꿔요 (열람 권한·결재선이 이 값으로 정해져요)
+                if (!c.u.admin()) {
+                    JsonNode old = existing.map(Rec::data).orElse(null);
+                    for (String f : ADMIN_ONLY_PERSON) {
+                        data.remove(f);
+                        if (old != null && old.has(f)) data.set(f, old.get(f));
+                    }
+                }
                 records.upsert(k, it.id(), me, null, data, c.u.personId());
                 return null;
             }
