@@ -210,6 +210,8 @@ Carnot 운영팀이 고객사를 관리하는 화면이에요. 주소는 `https:
 
 - 메일은 별도 메일 서버(Stalwart)가 주고받고, 카르노오피스는 HTTPS(JMAP)로만 연결해요. 설치 방법은 [`deploy/mail/README.md`](deploy/mail/README.md).
 - 환경 변수: `MAILSRV_URL`, `MAILSRV_ADMIN`, `MAILSRV_PASSWORD`, `MAILSRV_KEY`(16자 이상, 바꾸지 마세요), `MAILSRV_HOST`. 비워 두면 메일 메뉴에 '연결 안 됨' 안내만 나와요.
+- 메일 서버는 **정식 TLS 인증서**(Let's Encrypt)가 있어야 연결돼요. 콘솔에 "메일 서버에 연결하지 못했어요"가 뜨면 메일 서버에서 `bash setup.sh --tls`를 실행해요 (2026-12-17, Stalwart 1.3에서 처음 설치 때 인증서가 안 받아지던 문제를 고침).
+- 지금 운영 메일 서버: 네이버클라우드 Micro(1년 무료, `mail.carnot.co.kr`) + 보내기 릴레이 Resend 무료.
 - 받은 HTML 메일은 DOMPurify로 거르고 스크립트가 돌지 않는 틀(iframe sandbox)에 보여 줘요.
 - 시연 모드에서는 예시 메일함으로 동작해요 (같은 회사 시연 계정끼리 보내면 받은메일함에 들어가요).
 

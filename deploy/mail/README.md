@@ -52,6 +52,31 @@
 
 Vultr 등 다른 서버도 같아요 (3번 대신 그 회사 방화벽 화면에서 같은 포트를 열어요).
 
+### 네이버클라우드 Micro(1년 무료)로 할 때 (지금 운영 중)
+
+- VPC `10.0.0.0/16` → Subnet `10.0.1.0/24`(Public) → Server: 이미지 Ubuntu 24.04, **서버 스펙 첫 칸 Micro(mi1-g3)**, 공인 IP 새로 할당(월 4,032원), 디스크 10GB 그대로(늘리면 유료), 반납 보호 설정.
+- ACG Inbound: TCP `25,465,587,993,80,443` ← `0.0.0.0/0`, `22` ← 내 IP만. 기본으로 들어 있는 3389·22(전체)는 지워요.
+- 집·회사 인터넷이 바깥 22번을 막으면 SSH가 안 돼요. 그때는 콘솔의 **서버 접속 콘솔**(브라우저)로 들어가요. 이 창은 한글이 ◆로 깨지고 붙여넣기가 안 될 수 있어서 명령은 짧게:
+  ```bash
+  curl -fsSL get.docker.com | sh
+  wget github.com/kks-468/carnot-office/raw/main/deploy/mail/setup.sh
+  bash setup.sh mail.carnot.co.kr carnot.co.kr
+  ```
+- 네이버클라우드는 바깥으로 나가는 25번을 막는 경우가 많아서 보내기는 꼭 릴레이(Resend·SES)를 써요.
+
+### 정식 인증서 다시 받기 (콘솔에 "메일 서버에 연결하지 못했어요")
+
+카르노오피스는 메일 서버와 HTTPS로만 이야기해서, 메일 서버가 임시(self-signed) 인증서면 연결하지 않아요.
+Stalwart 1.3은 처음 설정(Bootstrap)의 인증서 요청만으로는 ACME 계정(연락 이메일)이 없어 발급하지 않아요 — 지금 setup.sh는 설치 때 같이 처리해요.
+이미 설치한 서버는 아래 명령 한 번이면 돼요 (DNS `A mail → 서버 IP`, 방화벽 443이 열려 있어야 해요).
+
+```bash
+wget -O setup.sh github.com/kks-468/carnot-office/raw/main/deploy/mail/setup.sh   # 새 스크립트로 바꾸기
+bash setup.sh --tls          # MAILSRV_ADMIN(admin@도메인)·MAILSRV_PASSWORD → 인증서 발급 확인까지 해 줘요
+```
+
+인증서 이름은 `mail.도메인` 하나만 넣어요. 도메인 자체(`carnot.co.kr`)는 Render 등 다른 곳을 가리킬 수 있어서 넣으면 발급이 실패해요.
+
 ### 릴레이 바꾸기 (예: Resend → Amazon SES)
 
 ```bash
