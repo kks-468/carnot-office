@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.Set;
 import kr.carnot.office.billing.SubscriptionService;
 import kr.carnot.office.common.ApiException;
+import kr.carnot.office.common.crypto.DataCipher;
 import kr.carnot.office.security.CurrentUser;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
@@ -25,10 +26,12 @@ public class FileService {
 
     private final JdbcClient db;
     private final SubscriptionService subs;
+    private final DataCipher cipher;
 
-    public FileService(JdbcClient db, SubscriptionService subs) {
+    public FileService(JdbcClient db, SubscriptionService subs, DataCipher cipher) {
         this.db = db;
         this.subs = subs;
+        this.cipher = cipher;
     }
 
     public record Meta(String id, String name, String type, long size) {}
@@ -55,21 +58,23 @@ public class FileService {
         String id = newId();
         String nm = clean(name);
         String tp = type == null || type.isBlank() || !type.matches("[\\w.+-]+/[\\w.+-]+") ? "application/octet-stream" : type.toLowerCase();
-        db.sql("INSERT INTO files (id, org_id, project_id, name, type, size, data, created_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?)")
-            .params(id, orgId, projectId, nm, tp, (long) data.length, data, by).update();
+        // 내용은 DATA_KEY로 암호화해서 저장해요 (size는 원래 크기 — 용량 계산용)
+        DataCipher.Sealed sealed = cipher.seal(data);
+        db.sql("INSERT INTO files (id, org_id, project_id, name, type, size, data, enc, created_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)")
+            .params(id, orgId, projectId, nm, tp, (long) data.length, sealed.data(), sealed.enc(), by).update();
         return new Meta(id, nm, tp, data.length);
     }
 
     /** 받기: 올린 기관이거나, 과제 첨부면 그 과제에 수락한 참여 기관만 */
     public Blob get(CurrentUser u, String id) {
         if (id == null || !id.matches(ID_PATTERN)) throw ApiException.notFound("파일이 없어요.");
-        record Row(String org, String project, String name, String type, byte[] data) {}
-        Row r = db.sql("SELECT org_id, project_id, name, type, data FROM files WHERE id = ?").param(id)
-            .query((rs, i) -> new Row(rs.getString(1), rs.getString(2), rs.getString(3), rs.getString(4), rs.getBytes(5))).optional()
+        record Row(String org, String project, String name, String type, byte[] data, int enc) {}
+        Row r = db.sql("SELECT org_id, project_id, name, type, data, enc FROM files WHERE id = ?").param(id)
+            .query((rs, i) -> new Row(rs.getString(1), rs.getString(2), rs.getString(3), rs.getString(4), rs.getBytes(5), rs.getInt(6))).optional()
             .orElseThrow(() -> ApiException.notFound("파일이 없어요."));
         boolean ok = r.org().equals(u.orgId()) || (r.project() != null && participates(u.orgId(), r.project()));
         if (!ok) throw ApiException.notFound("파일이 없어요.");
-        return new Blob(r.name(), r.type(), r.data(), INLINE.contains(r.type()));
+        return new Blob(r.name(), r.type(), cipher.open(r.enc(), r.data()), INLINE.contains(r.type()));
     }
 
     /** 기관이 쓰는 첨부 용량 (바이트) */

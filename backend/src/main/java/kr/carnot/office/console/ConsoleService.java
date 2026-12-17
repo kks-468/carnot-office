@@ -28,7 +28,11 @@ public class ConsoleService {
     private final RecordRepository records;
     private final com.fasterxml.jackson.databind.ObjectMapper om;
 
-    public ConsoleService(JdbcClient db, SubscriptionService subs, RecordRepository records, com.fasterxml.jackson.databind.ObjectMapper om) {
+    private final kr.carnot.office.common.crypto.DataCipher cipher;
+
+    public ConsoleService(JdbcClient db, SubscriptionService subs, RecordRepository records, com.fasterxml.jackson.databind.ObjectMapper om,
+                          kr.carnot.office.common.crypto.DataCipher cipher) {
+        this.cipher = cipher;
         this.om = om;
         this.db = db;
         this.subs = subs;
@@ -111,6 +115,8 @@ public class ConsoleService {
         Map<String, Object> out = new LinkedHashMap<>();
         out.put("orgs", orgs);
         out.put("plans", subs.plans());
+        // 첨부 암호화 열쇠(DATA_KEY)가 있는지 — 없으면 콘솔 위에 경고를 보여요
+        out.put("dataEncryption", cipher.enabled());
         out.put("newInquiries", db.sql("SELECT count(*) FROM inquiries WHERE status = '새 문의'").query(Long.class).single());
         out.put("totals", Map.of("orgs", rows.size(), "active", active, "trial", trial, "blocked", blocked, "monthly", monthly,
             "users", usage.values().stream().mapToInt(Usage::users).sum(), "storage", usage.values().stream().mapToLong(Usage::storage).sum()));

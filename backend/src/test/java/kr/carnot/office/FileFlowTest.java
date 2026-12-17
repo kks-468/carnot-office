@@ -27,8 +27,8 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.web.servlet.MockMvc;
 
-/** 첨부 파일 저장소, 예전 첨부 옮기기, 바뀜 표식(version)을 확인해요. */
-@SpringBootTest
+/** 첨부 파일 저장소(암호화 포함), 예전 첨부 옮기기, 바뀜 표식(version)을 확인해요. */
+@SpringBootTest(properties = "carnot.data-key=test-data-key-0123456789abcdefghijklmnop")
 @AutoConfigureMockMvc
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class FileFlowTest {
@@ -38,6 +38,7 @@ class FileFlowTest {
     @Autowired FileMaintenance maintenance;
     @Autowired FileService files;
     @Autowired SubscriptionService subs;
+    @Autowired kr.carnot.office.inquiry.InquiryService inquiries;
 
     @BeforeAll
     static void cleanDb(@Autowired Flyway flyway, @Autowired kr.carnot.office.demo.DemoSeeder seeder) throws Exception {
@@ -152,5 +153,34 @@ class FileFlowTest {
         files.removeOrphans("sa");
         assertThat(db.sql("SELECT count(*) FROM files WHERE id = ?").param(keep).query(Integer.class).single()).isEqualTo(1);
         assertThat(db.sql("SELECT count(*) FROM files WHERE id = ?").param(drop).query(Integer.class).single()).isZero();
+    }
+
+    @Test
+    void 첨부는_DB에_암호화돼_저장되고_받을_때는_원래_내용이다() throws Exception {
+        Cookie sa = login("saesol", "admin");
+        byte[] plain = "통장사본 홍길동 123-456-789".getBytes(StandardCharsets.UTF_8);
+        String id = upload(sa, "통장사본.pdf", "application/pdf", plain, null).path("id").asText();
+        record Row(byte[] data, int enc, long size) {}
+        Row r = db.sql("SELECT data, enc, size FROM files WHERE id = ?").param(id).query((rs, i) -> new Row(rs.getBytes(1), rs.getInt(2), rs.getLong(3))).single();
+        assertThat(r.enc()).isEqualTo(1);
+        assertThat(r.size()).isEqualTo(plain.length);
+        assertThat(new String(r.data(), StandardCharsets.ISO_8859_1)).doesNotContain("123-456-789");
+        assertThat(mvc.perform(get("/api/files/" + id).cookie(sa)).andReturn().getResponse().getContentAsByteArray()).isEqualTo(plain);
+    }
+
+    @Test
+    void 암호화_전에_저장된_첨부와_사업자등록증도_켜질_때_암호화한다() throws Exception {
+        Cookie sa = login("saesol", "admin");
+        byte[] plain = "예전 파일".getBytes(StandardCharsets.UTF_8);
+        String id = FileService.newId();
+        db.sql("INSERT INTO files (id, org_id, name, type, size, data, enc) VALUES (?, 'sa', 'old.txt', 'text/plain', ?, ?, 0)")
+            .param(id).param((long) plain.length).param(plain).update();
+        long inq = db.sql("INSERT INTO inquiries (org_name, contact_name, email, ip, biz_number, biz_file_name, biz_file_type, biz_file, biz_file_enc) "
+            + "VALUES ('테스트기관', '담당', 'a@b.kr', '127.0.0.1', '1234567890', 'biz.pdf', 'application/pdf', ?, 0) RETURNING id").param(plain).query(Long.class).single();
+        maintenance.encryptExisting();
+        assertThat(db.sql("SELECT enc FROM files WHERE id = ?").param(id).query(Integer.class).single()).isEqualTo(1);
+        assertThat(db.sql("SELECT biz_file_enc FROM inquiries WHERE id = ?").param(inq).query(Integer.class).single()).isEqualTo(1);
+        assertThat(mvc.perform(get("/api/files/" + id).cookie(sa)).andReturn().getResponse().getContentAsByteArray()).isEqualTo(plain);
+        assertThat(inquiries.bizFile(inq).data()).isEqualTo(plain);
     }
 }

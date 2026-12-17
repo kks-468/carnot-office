@@ -73,5 +73,7 @@ carnot:
     password: ${MAILSRV_PASSWORD:}
     key: ${MAILSRV_KEY:}
     host: ${MAILSRV_HOST:}
+  # 첨부 파일·사업자등록증을 암호화하는 열쇠 (32자 이상). 비어 있으면 평문으로 저장해요. 한 번 정하면 바꾸지 마세요.
+  data-key: ${DATA_KEY:}
   # 요청 한 번에 보낼 수 있는 데이터 크기 (첨부 파일 포함)
   max-sync-bytes: 50000000

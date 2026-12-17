@@ -11,6 +11,7 @@ import org.springframework.context.event.EventListener;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
+import kr.carnot.office.common.crypto.DataCipher;
 
 /**
  * 첨부 정리.
@@ -22,10 +23,12 @@ public class FileMaintenance {
     private static final Logger log = LoggerFactory.getLogger(FileMaintenance.class);
     private final JdbcClient db;
     private final FileService files;
+    private final DataCipher cipher;
 
-    public FileMaintenance(JdbcClient db, FileService files) {
+    public FileMaintenance(JdbcClient db, FileService files, DataCipher cipher) {
         this.db = db;
         this.files = files;
+        this.cipher = cipher;
     }
 
     record Old(String kind, String id, String org, String project, String name, String url) {}
@@ -53,6 +56,34 @@ public class FileMaintenance {
             n++;
         }
         if (n > 0) log.info("문서 안의 첨부 {}개를 파일 저장소로 옮겼어요.", n);
+        encryptExisting();
+    }
+
+    /**
+     * DATA_KEY가 있으면, 아직 암호화되지 않은(enc = 0) 첨부와 사업자등록증을 암호화해요.
+     * 메모리를 아끼려고 한 번에 20개씩, 한 건씩 바꿔요. 이미 바뀐 건 다시 건드리지 않아서 중간에 멈춰도 다음에 이어서 해요.
+     */
+    public void encryptExisting() {
+        if (!cipher.enabled()) return;
+        int n = 0;
+        while (true) {
+            List<String> ids = db.sql("SELECT id FROM files WHERE enc = 0 LIMIT 20").query(String.class).list();
+            if (ids.isEmpty()) break;
+            for (String id : ids) {
+                byte[] plain = db.sql("SELECT data FROM files WHERE id = ? AND enc = 0").param(id).query(byte[].class).optional().orElse(null);
+                if (plain == null) continue;
+                DataCipher.Sealed s = cipher.seal(plain);
+                n += db.sql("UPDATE files SET data = ?, enc = ? WHERE id = ? AND enc = 0").param(s.data()).param(s.enc()).param(id).update();
+            }
+        }
+        int m = 0;
+        for (Long id : db.sql("SELECT id FROM inquiries WHERE biz_file IS NOT NULL AND biz_file_enc = 0").query(Long.class).list()) {
+            byte[] plain = db.sql("SELECT biz_file FROM inquiries WHERE id = ? AND biz_file_enc = 0").param(id).query(byte[].class).optional().orElse(null);
+            if (plain == null) continue;
+            DataCipher.Sealed s = cipher.seal(plain);
+            m += db.sql("UPDATE inquiries SET biz_file = ?, biz_file_enc = ? WHERE id = ? AND biz_file_enc = 0").param(s.data()).param(s.enc()).param(id).update();
+        }
+        if (n + m > 0) log.info("기존 첨부 {}개, 사업자등록증 {}개를 암호화했어요.", n, m);
     }
 
     /** 매일 04:10 (서버 시간) */

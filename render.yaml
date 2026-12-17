@@ -25,6 +25,8 @@ services:
         sync: false
       - key: MAILSRV_PASSWORD
         sync: false
+      - key: DATA_KEY      # 첨부 파일·사업자등록증 암호화 열쇠 (32자 이상, 한 번 정하면 바꾸지 마세요)
+        sync: false
       - key: MAILSRV_KEY
         sync: false
       - key: MAILSRV_HOST

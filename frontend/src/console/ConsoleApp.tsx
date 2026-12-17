@@ -21,7 +21,7 @@ type Org = {
   features?: string[];
 };
 
-type Overview = { orgs: Org[]; plans: Plan[]; newInquiries?: number; totals: { orgs: number; active: number; trial: number; blocked: number; monthly: number; users: number; storage: number } };
+type Overview = { orgs: Org[]; plans: Plan[]; newInquiries?: number; dataEncryption?: boolean; totals: { orgs: number; active: number; trial: number; blocked: number; monthly: number; users: number; storage: number } };
 type Payment = { id: number; paidOn: string; amount: number; periodFrom?: string; periodTo?: string; method?: string; memo?: string; createdBy?: string };
 type Audit = { at: string; by: string; action: string; kind?: string; id?: string };
 
@@ -761,6 +761,12 @@ export default function ConsoleApp() {
         </div>
       </header>
       <main className="opbody">
+        {/* 첨부 암호화 열쇠가 없으면 운영자에게 알려요 (서버 환경 변수 DATA_KEY) */}
+        {data && data.dataEncryption === false && (
+          <p className="notice bad" style={{ marginBottom: 12 }}>
+            첨부 파일이 암호화되지 않은 채 저장되고 있어요. Render 환경 변수에 <b>DATA_KEY</b>(32자 이상)를 넣어 주세요. 넣고 나면 기존 파일도 자동으로 암호화돼요.
+          </p>
+        )}
         <div className="row between" style={{ marginBottom: 14 }}>
         <div className="seg" role="tablist">
           <button aria-pressed={tab === 'orgs'} onClick={() => setTab('orgs')}>

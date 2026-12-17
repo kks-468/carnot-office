@@ -4,6 +4,7 @@ import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.regex.Pattern;
 import kr.carnot.office.common.ApiException;
+import kr.carnot.office.common.crypto.DataCipher;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
@@ -29,9 +30,11 @@ public class InquiryService {
                       String bizNumber, String bizFileName) {}
 
     private final JdbcClient db;
+    private final DataCipher cipher;
 
-    public InquiryService(JdbcClient db) {
+    public InquiryService(JdbcClient db, DataCipher cipher) {
         this.db = db;
+        this.cipher = cipher;
     }
 
     private static String t(String s, int max, String label) {
@@ -68,13 +71,15 @@ public class InquiryService {
         // 같은 곳에서 한 시간에 5건까지
         long recent = db.sql("SELECT count(*) FROM inquiries WHERE ip = ? AND created_at > now() - interval '1 hour'").param(ip).query(Long.class).single();
         if (recent >= 5) throw new ApiException(HttpStatus.TOO_MANY_REQUESTS, "slow", "문의가 많아요. 잠시 뒤 다시 남겨 주세요.");
+        // 사업자등록증은 DATA_KEY로 암호화해서 저장해요
+        DataCipher.Sealed sealed = cipher.seal(file);
         String feats = r.features() == null ? "" : String.join(",", r.features().stream().filter(List.of("mail", "consortium", "research", "service")::contains).toList());
         db.sql("""
-            INSERT INTO inquiries (org_name, org_type, contact_name, phone, email, users_est, features, message, ip, biz_number, biz_file_name, biz_file_type, biz_file)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""")
+            INSERT INTO inquiries (org_name, org_type, contact_name, phone, email, users_est, features, message, ip, biz_number, biz_file_name, biz_file_type, biz_file, biz_file_enc)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""")
             .param(org).param(t(r.orgType(), 30, "기관 종류")).param(name).param(t(r.phone(), 30, "연락처")).param(email)
             .param(users).param(feats).param(t(r.message(), 3000, "문의 내용")).param(ip)
-            .param(biz).param(fname.isEmpty() ? "사업자등록증" : fname).param(ftype).param(file).update();
+            .param(biz).param(fname.isEmpty() ? "사업자등록증" : fname).param(ftype).param(sealed.data()).param(sealed.enc()).update();
     }
 
     public List<Row> list() {
@@ -89,8 +94,8 @@ public class InquiryService {
 
     /** 사업자등록증 파일 (운영자만) */
     public File bizFile(long id) {
-        return db.sql("SELECT biz_file_name, biz_file_type, biz_file FROM inquiries WHERE id = ? AND biz_file IS NOT NULL").param(id)
-            .query((rs, i) -> new File(rs.getString(1), rs.getString(2), rs.getBytes(3))).optional()
+        return db.sql("SELECT biz_file_name, biz_file_type, biz_file, biz_file_enc FROM inquiries WHERE id = ? AND biz_file IS NOT NULL").param(id)
+            .query((rs, i) -> new File(rs.getString(1), rs.getString(2), cipher.open(rs.getInt(4), rs.getBytes(3)))).optional()
             .orElseThrow(() -> ApiException.notFound("첨부 파일이 없어요."));
     }
 

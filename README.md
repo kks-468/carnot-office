@@ -227,6 +227,20 @@ cd backend && ./gradlew test              # 권한 규칙·흐름 테스트 (Pos
 
 ## 보안 메모
 
+### 암호화 현황
+
+| 대상 | 방식 |
+| --- | --- |
+| 로그인·운영자 비밀번호, 임시 비밀번호, 가입 인증번호, 연구단 초대번호 | bcrypt 해시 (되돌릴 수 없음) |
+| 직원 메일함 비밀번호 | AES-256-GCM (`MAILSRV_KEY`) |
+| **첨부 파일, 도입문의 사업자등록증** | AES-256-GCM (`DATA_KEY`) — `common/crypto/DataCipher` |
+| 주고받는 길 | HTTPS, DB SSL, Secure 쿠키 |
+
+- `DATA_KEY`(32자 이상)는 Render 환경 변수에만 넣고, **한 번 정하면 바꾸지 마세요** (바꾸면 암호화된 파일을 못 열어요). 따로 안전하게 백업해 두세요.
+- `DATA_KEY`가 없으면 평문으로 저장하고 서버 로그와 운영자 콘솔에 경고를 보여요. 넣고 다시 켜면 기존 파일도 자동으로 암호화돼요(`FileMaintenance.encryptExisting`).
+- 파일마다 열쇠 번호(`files.enc`, `inquiries.biz_file_enc`)를 저장해서, 나중에 열쇠를 바꿀 때 새 번호로 다시 잠글 수 있어요.
+- 아직 암호화하지 않은 것: 급여 칸(권한으로만 보호), 직원 연락처. 급여는 다음 단계로 암호화할 예정이에요.
+
 - 시연 계정(`DEMO_SEED`)은 개발·시연에만 켜세요. 운영 DB에는 넣지 마세요.
 - 운영자 계정은 `OPERATOR_LOGIN`·`OPERATOR_PASSWORD`로 만들고, 시연용 `carnot` 계정은 운영에서 쓰지 마세요.
 - `.env`(DB 비밀번호, `ANTHROPIC_API_KEY`)는 절대 git에 올리지 마세요. `.gitignore`에 들어 있어요.
