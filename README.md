@@ -90,7 +90,7 @@ core/        프로토타입의 업무 로직 (예산·인건비·증빙·결재
   actions.js 버튼 동작 모음 A — 영역별 동작은 core/act/(work·auth·project·staff·research·settings·approval·nav)에서 합쳐요
   state.ts   화면 상태 S 하나와 render() — S를 바꾸고 render()를 부르면 다시 그려요
 ui/          여러 화면이 함께 쓰는 부품 (In, Field, Btn, Nav, MonthGrid, Picker …)
-layout/      틀 (Shell, SideMenu(왼쪽 메뉴 묶음 접기·펴기), TopBar, MainBody, DemoBar)
+layout/      틀 (Shell, SideMenu(왼쪽 메뉴 묶음 접기·펴기), pageTitle(탭 제목 "메뉴 · 회사 | 카르노오피스"), TopBar, MainBody, DemoBar)
 pages/       메뉴별 화면 (admin, approval, team, proposal, perf, staff, settings …)
 modals/      입력 창 38종 — ModalHost가 창 종류(k)로 고르고, 영역별 파일(ProjectModals·WorkModals·AccountModals·ResearchModals)에 나눠 있어요. 공통 틀은 parts.tsx
 platform/    바깥과 연결 (api, 서버 저장 sync, 첨부 files, PDF·ZIP 도구 libs, 서버용 동작 serverActions, AI, PDF)

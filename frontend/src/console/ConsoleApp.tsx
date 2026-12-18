@@ -697,7 +697,7 @@ export default function ConsoleApp() {
   }, []);
 
   useEffect(() => {
-    document.title = '운영자 콘솔 · Carnot office';
+    document.title = '운영자 콘솔 | 카르노오피스';
     (async () => {
       // 서버가 없으면(시연 페이지) 콘솔을 쓸 수 없어요
       if (!(await probe())) return setState('noserver');

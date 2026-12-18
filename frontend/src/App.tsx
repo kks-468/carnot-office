@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect } from 'react';
+import { pageTitle } from './layout/pageTitle';
 import { markMounted, useS } from './core/state';
 import { numify } from './core/runtime';
 import { DemoBar } from './layout/DemoBar';
@@ -18,6 +19,11 @@ export default function App() {
     restoreFocus();
   });
   useEffect(() => markMounted(), []);
+  // 탭 제목: 메뉴·회사가 바뀔 때마다 맞춰요 (layout/pageTitle.ts)
+  const title = pageTitle(S);
+  useEffect(() => {
+    document.title = title;
+  }, [title]);
   return (
     <>
       <DemoBar />
