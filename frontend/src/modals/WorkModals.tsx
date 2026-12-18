@@ -14,6 +14,20 @@ import { WrapModal } from './parts';
 import type { ModalFn } from './parts';
 
 export const WORK_MODALS: Record<string, ModalFn> = {
+  /** 파일공유: 새 폴더 만들기 (core/act/share.js shareFolderSave) */
+  shareFolder: (_m, f) => (
+    <WrapModal
+      t="새 폴더"
+      act="shareFolderSave"
+      b={
+        <label className="field" htmlFor="f-sf_name">
+          <span>폴더 이름</span>
+          <In id="f-sf_name" data-b="sf_name" type="text" value={f.sf_name || ''} placeholder="예: 양식, 규정·지침, 교육 자료" maxLength={40} autoComplete="off" />
+          <small>같은 기관 모든 직원이 보고 파일을 올릴 수 있어요.</small>
+        </label>
+      }
+    />
+  ),
   /** 업무보고 쓰기 창 */
   wr: (m, f) => {
     let t: string = '', b: ReactNode = '', act: string = '', wide = false;

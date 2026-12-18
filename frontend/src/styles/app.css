@@ -653,3 +653,13 @@ tr.inqdetail td{background:var(--sunk)}
 .mailsig .mailtext{min-height:120px}
 .mailsig .sigpreview{border:1px dashed var(--line,#ddd);border-radius:8px;padding:8px 12px}
 .mailsig .sigpreview pre{margin:4px 0 0;white-space:pre-wrap}
+/* 파일공유 (pages/share/SharePage.tsx): 왼쪽 폴더 목록 + 오른쪽 파일 표 */
+.share{display:grid;grid-template-columns:240px minmax(0,1fr);gap:16px;align-items:start}
+@media (max-width:820px){.share{grid-template-columns:1fr}}
+.share-folders{display:flex;flex-direction:column;gap:2px;padding:8px}
+.share-folders button{display:flex;justify-content:space-between;align-items:center;gap:8px;width:100%;text-align:left;border:0;background:none;padding:8px 10px;border-radius:6px;cursor:pointer;color:inherit;font:inherit}
+.share-folders button:hover{background:var(--sunk)}
+.share-folders button[aria-current="true"]{background:var(--sunk);font-weight:600}
+.share-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.share .fkind{display:inline-block;min-width:34px;font-size:10.5px;font-weight:700;text-align:center;padding:1px 4px;border-radius:4px;background:var(--sunk);color:var(--muted)}
+.share-confirm{display:inline-flex;align-items:center;gap:4px;font-size:12.5px}

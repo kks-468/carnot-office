@@ -7,6 +7,7 @@ import { FormsBody } from '../pages/forms/FormsBody';
 import { HomePage } from '../pages/home/HomePage';
 import { ReportPage } from '../pages/report/ReportPage';
 import { CcalPage } from '../pages/ccal/CcalPage';
+import { SharePage } from '../pages/share/SharePage';
 import { TeamPage } from '../pages/team/TeamPage';
 import { ProposalPage } from '../pages/proposal/ProposalPage';
 import { ExpertPage } from '../pages/expert/ExpertPage';
@@ -26,6 +27,7 @@ const PAGES: Record<string, () => JSX.Element> = {
   home: HomePage,
   report: ReportPage,
   ccal: CcalPage,
+  share: SharePage,
   team: TeamPage,
   teamProp: TeamPage,
   proposal: ProposalPage,

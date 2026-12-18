@@ -192,6 +192,13 @@ public class SyncService {
                 String proj = Json.text(data, "proj");
                 if (!proj.isEmpty() && (k == Kind.ENTRY || k == Kind.MEETING || k == Kind.SCHED || k == Kind.DOC) && !c.visible(proj))
                     throw deny("참여하지 않거나 열람 권한이 없는 과제예요.");
+                // 파일공유: 새로 올리면 올린 사람을 서버가 정하고, 고치기는 올린 사람·관리자만 해요
+                if (k == Kind.SHARE) {
+                    if (existing.isPresent()) {
+                        if (!shareOwner(c, existing.get())) throw deny("올린 사람이나 관리자만 고칠 수 있어요.");
+                        data.set("by", existing.get().data().get("by"));
+                    } else data.put("by", c.u.personId());
+                }
                 // 용역 금액은 매출 권한이 있는 사람만 고쳐요 (없으면 저장된 금액을 그대로 둬요)
                 if (k == Kind.SVC && !AccessRules.canRevenue(c.viewer())) {
                     for (String f : AccessRules.SVC_MONEY) {
@@ -314,6 +321,11 @@ public class SyncService {
         return toSave.equals(data) ? null : new Item(Kind.PROJECT.kind, id, toSave);
     }
 
+    /** 파일공유 항목을 고치거나 지울 수 있는 사람: 올린 사람 또는 기관 관리자 */
+    private static boolean shareOwner(Ctx c, Rec r) {
+        return c.u.admin() || c.u.personId().equals(Json.text(r.data(), "by"));
+    }
+
     private void delete(Ctx c, Item it) {
         Kind k = kind(it);
         String me = c.u.orgId();
@@ -324,6 +336,12 @@ public class SyncService {
             case PRIVATE -> {
                 if (!me.equals(r.orgId())) throw deny("다른 기관 문서는 지울 수 없어요.");
                 if (!c.visible(r.projectId())) throw deny("열람 권한이 없는 과제예요.");
+                if (k == Kind.SHARE) {
+                    if (!shareOwner(c, r)) throw deny("올린 사람이나 관리자만 지울 수 있어요.");
+                    if ("folder".equals(Json.text(r.data(), "type"))
+                        && records.byOrg(Kind.SHARE, me).stream().anyMatch(x -> it.id().equals(Json.text(x.data(), "folder"))))
+                        throw deny("폴더 안의 파일을 먼저 지우거나 옮겨 주세요.");
+                }
                 if (k == Kind.SVC && !AccessRules.canRevenue(c.viewer()) && Json.items(r.data(), "bills").size() > 0)
                     throw deny("청구 기록이 있는 용역은 매출 정보를 볼 수 있는 사람만 지워요.");
             }

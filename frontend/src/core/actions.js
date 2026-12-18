@@ -16,6 +16,7 @@ import { RESEARCH } from './act/research';
 import { SETTINGS } from './act/settings';
 import { APPROVAL } from './act/approval';
 import { NAV } from './act/nav';
+import { SHARE, SHARE_CHANGE } from './act/share';
 
 export const A={
   menu(x){if(x==='library')S.libSel=null;if((x==='team'||x==='teamProp')&&S.menu!==x){S.teamSel=null}S.menu=x;S.mwiz=null;render();window.scrollTo(0,0)},
@@ -37,8 +38,10 @@ export const A={
   ...SETTINGS,
   ...APPROVAL,
   ...NAV,
+  ...SHARE,
 };
 export const CHANGE={
+  ...SHARE_CHANGE,
   logoUp(e){const file=e.target.files&&e.target.files[0];if(!file)return;if(!/^image\//.test(file.type)){toast('이미지 파일을 골라 주세요.');return}const fr=new FileReader();fr.onload=()=>{const im=new Image();im.onload=()=>{const k=Math.min(1,400/im.width,160/im.height);const c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);S.orgs[S.view].logo=c.toDataURL('image/png');render();toast('기관 로고를 바꿨어요. 왼쪽 메뉴 위에 표시돼요.')};im.src=fr.result};fr.readAsDataURL(file)},
   tabOpen(e){const v=e.target.value;if(v)toTab(v,{psub:'summary'})},
   stampUp(e){const f=e.target.files&&e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>cleanImage(r.result,img=>{if(!img){toast('이미지를 읽지 못했어요.');return}S.stamps[me().id]={kind:'image',img};render();toast('도장 이미지를 저장했어요.')});r.readAsDataURL(f)},

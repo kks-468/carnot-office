@@ -28,7 +28,9 @@ public enum Kind {
     MADE("made", "made", true, Access.PRIVATE),
     FILE("file", "files", true, Access.PRIVATE),
     /** 용역관리: 우리 기관 용역 (일정·보고서·청구·입금) */
-    SVC("svc", "svcs", false, Access.PRIVATE);
+    SVC("svc", "svcs", false, Access.PRIVATE),
+    /** 파일공유: 우리 기관 공용 폴더·파일 (양식·규정 등). 올린 사람·관리자만 고치고 지워요 (SyncService) */
+    SHARE("share", "shares", false, Access.PRIVATE);
 
     public enum Access {
         /** 우리 기관 문서만 */

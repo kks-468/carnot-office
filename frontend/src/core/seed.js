@@ -21,6 +21,10 @@ Object.assign(S,{
     {id:'n3',org:'sa',title:'연말 연차 사용 계획 제출 요청',body:'12월 연차 사용 계획을 회사일정에 11월 20일까지 등록해 주세요.',by:'p13',date:'2026-11-03'},
     {id:'n4',org:'sa',title:'연구윤리 정기 교육 (11/12)',body:'11월 12일(목) 14:00 공학관 302호. 참여연구원은 모두 참석해 주세요.',by:'p4',date:'2026-10-29'}],
   svcs:seedSvcs(),
+  // 파일공유 시연 자료: 폴더 2개와 작은 예시 파일 (실제 서버에서는 file에 {id,name,type,size}만 남아요)
+  shares:[{id:'sh1',org:'sa',type:'folder',name:'양식',folder:'',by:'p4',at:'2026-10-02'},{id:'sh2',org:'sa',type:'folder',name:'규정·지침',folder:'',by:'p4',at:'2026-10-02'},
+    {id:'sh3',org:'sa',type:'file',name:'출장신청서_양식.txt',folder:'sh1',file:{name:'출장신청서_양식.txt',type:'text/plain',size:96,data:'data:text/plain;charset=utf-8,'+encodeURIComponent('출장신청서 (예시)\n성명:\n출장지:\n기간:\n목적:\n')},size:96,by:'p4',at:'2026-10-02'},
+    {id:'sh4',org:'sa',type:'file',name:'연구비_집행_체크리스트.txt',folder:'sh2',file:{name:'연구비_집행_체크리스트.txt',type:'text/plain',size:120,data:'data:text/plain;charset=utf-8,'+encodeURIComponent('연구비 집행 체크리스트 (예시)\n- 증빙 첨부\n- 결재 완료\n')},size:120,by:'p13',at:'2026-11-03'}],
   cevents:[{id:'ce1',kind:'연차',start:'2026-10-30',end:'2026-10-30',pid:'p2',by:'p2'},{id:'ce2',kind:'연차',start:'2026-11-02',end:'2026-11-02',pid:'p2',by:'p2'},{id:'ce3',kind:'연차',start:'2026-11-05',end:'2026-11-05',pid:'p3',by:'p3'},
     {id:'ce4',kind:'반차',start:'2026-11-06',end:'2026-11-06',time:'14:00',time2:'18:00',pid:'p10',by:'p10'},{id:'ce13',kind:'외출',start:'2026-11-07',end:'2026-11-07',time:'10:00',time2:'12:00',pid:'p3',by:'p3',title:'병원'},{id:'ce5',kind:'연차',start:'2026-11-09',end:'2026-11-09',pid:'p10',by:'p10'},
     {id:'ce6',kind:'출장',start:'2026-11-10',end:'2026-11-11',pid:'p1',by:'p1',title:'가온소재 대전 공장 파일럿 라인 점검'},{id:'ce7',kind:'출장',start:'2026-11-10',end:'2026-11-11',pid:'p2',by:'p2',title:'가온소재 대전 공장 파일럿 라인 점검'},
