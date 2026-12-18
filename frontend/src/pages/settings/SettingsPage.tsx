@@ -124,6 +124,7 @@ export function SettingsPage() {
                   <th>직급</th>
                   {jn(memberKinds(orgCfg(S.view)).map((k, _i) => <th key={_i}>{k}</th>))}
                   <th>직위</th>
+                  <th />
                 </tr>
               </thead>
               <tbody>
@@ -165,6 +166,11 @@ export function SettingsPage() {
                                 )}
                               </In>
                             </label>
+                          </td>
+                          <td className="r">
+                            <button className="btn sm" data-a="acctEditAsk" data-x={p.id} aria-label={`${p.name} 정보 수정`}>
+                              수정
+                            </button>
                           </td>
                         </tr>
                       )),

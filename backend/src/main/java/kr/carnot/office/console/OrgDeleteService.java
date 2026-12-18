@@ -75,6 +75,7 @@ public class OrgDeleteService {
         db.sql("DELETE FROM files WHERE org_id = ?").param(orgId).update();
         db.sql("DELETE FROM org_docs WHERE org_id = ?").param(orgId).update();
         db.sql("DELETE FROM mailboxes WHERE org_id = ?").param(orgId).update();
+        db.sql("DELETE FROM mail_signatures WHERE org_id = ?").param(orgId).update();
         db.sql("DELETE FROM mail_domains WHERE org_id = ?").param(orgId).update();
         db.sql("DELETE FROM users WHERE org_id = ?").param(orgId).update();
         db.sql("DELETE FROM payments WHERE org_id = ?").param(orgId).update();

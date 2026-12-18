@@ -25,10 +25,12 @@ public class AccountService {
     private final Mailer mailer;
     private final kr.carnot.office.billing.SubscriptionService subs;
     private final kr.carnot.office.mail.MailAdmin mail;
+    private final kr.carnot.office.mail.MailSignatureService signatures;
 
     public AccountService(UserRepository users, RecordRepository records, PasswordEncoder enc, ObjectMapper om, Mailer mailer, kr.carnot.office.billing.SubscriptionService subs,
-                          kr.carnot.office.mail.MailAdmin mail) {
+                          kr.carnot.office.mail.MailAdmin mail, kr.carnot.office.mail.MailSignatureService signatures) {
         this.mail = mail;
+        this.signatures = signatures;
         this.subs = subs;
         this.users = users;
         this.records = records;
@@ -120,6 +122,51 @@ public class AccountService {
         records.audit(me.personId(), me.orgId(), "account.password", "person", personId, null);
     }
 
+    /** 계정 정보 수정 결과: 바뀐 뒤의 아이디·이메일 */
+    public record Updated(String login, String email) {}
+
+    static final Pattern EMAIL = Pattern.compile("^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$");
+
+    /**
+     * 관리자가 직원 계정 정보(로그인 아이디·이메일)를 고쳐요. null인 칸은 그대로 둬요.
+     * - 아이디 규칙은 계정 만들 때와 같아요 (영문 소문자·숫자·점·밑줄·하이픈 3~40자, 회사 안에서 겹치지 않기).
+     *   직원은 다음 로그인부터 새 아이디를 써요. 비밀번호·상태·회사 아이디는 그대로예요.
+     * - 회사 메일 주소(아이디@도메인)는 바꾸지 않아요: 바깥 사람들이 이미 아는 주소라서요. 메일함은 사람(personId)에 묶여 그대로 열려요.
+     * - 다른 관리자의 아이디는 바꿀 수 없어요 (내 아이디는 바꿀 수 있어요).
+     * - 이름·부서·직위·직급 같은 구성원 정보는 /api/sync(구성원 문서)로 저장하고, 거기서도 관리자만 바꿀 수 있어요.
+     */
+    @Transactional
+    public Updated update(CurrentUser me, String personId, String login, String email) {
+        requireAdmin(me);
+        var u = mine(me, personId);
+        String nextLogin = u.login();
+        if (login != null) {
+            String next = login.trim().toLowerCase();
+            if (!LOGIN.matcher(next).matches()) throw ApiException.bad("아이디는 영문 소문자·숫자·점(.)으로 3자 이상 입력해 주세요.");
+            if (!next.equals(u.login())) {
+                if (u.admin() && !u.personId().equals(me.personId())) throw ApiException.bad("다른 관리자 계정의 아이디는 바꿀 수 없어요.");
+                if (users.byLogin(me.orgId(), next).isPresent()) throw ApiException.bad("이미 쓰는 아이디예요.");
+                users.setLogin(u.id(), next);
+                // 아이디는 비밀 정보가 아니라서 바꾸기 전·후를 기록해 두면 "누가 언제 바꿨는지" 찾기 쉬워요
+                records.audit(me.personId(), me.orgId(), "account.login", "person", personId, om.createObjectNode().put("from", u.login()).put("to", next));
+                nextLogin = next;
+            }
+        }
+        String nextEmail = u.email();
+        if (email != null) {
+            String e = email.trim();
+            if (!e.isEmpty() && (e.length() > 200 || !EMAIL.matcher(e).matches())) throw ApiException.bad("이메일 주소를 확인해 주세요.");
+            String v = e.isEmpty() ? null : e;
+            if (!java.util.Objects.equals(v, u.email())) {
+                users.setEmail(u.id(), v);
+                // 이메일은 개인정보라 기록에는 값 없이 "바뀌었다"만 남겨요
+                records.audit(me.personId(), me.orgId(), "account.email", "person", personId, null);
+                nextEmail = v;
+            }
+        }
+        return new Updated(nextLogin, nextEmail);
+    }
+
     /** 임시 비밀번호를 새로 만들어 초대 상태로 돌려요. */
     @Transactional
     public String reset(CurrentUser me, String personId) {
@@ -145,6 +192,7 @@ public class AccountService {
             users.delete(u.id());
         });
         records.delete(Kind.PERSON, personId);
+        signatures.deleteOf(personId);
         records.audit(me.personId(), me.orgId(), "account.delete", "person", personId, null);
     }
 

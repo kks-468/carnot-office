@@ -2,6 +2,7 @@
 // 계정·가입·연구단 참여처럼 '다른 기관 데이터나 비밀번호'가 필요한 일은 화면에서 처리하지 않고 서버 API를 불러요.
 // 검사 문구와 화면 흐름은 프로토타입(core/actions.js)과 같게 맞췄어요.
 import { S, render } from '../core/state';
+import { LOGIN_RE } from '../core/loginRule';
 import { A } from '../core/actions';
 import { PW_OK } from '../core/catalog';
 import { doLogin, orgCfg, part, person, proj } from '../core/org';
@@ -12,7 +13,6 @@ import { api, type ApiError } from './api';
 import { applyState, clearData, reload } from './sync';
 import { tenantHref } from './tenant';
 
-const LOGIN_RE = /^[a-z0-9._-]{3,}$/;
 const msg = (e: unknown) => (e as ApiError)?.message || '잠시 뒤 다시 해 주세요.';
 
 async function enter(personId: string): Promise<void> {

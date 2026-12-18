@@ -27,7 +27,10 @@ public class MailController {
         return u;
     }
 
-    public MailController(MailService mail, MailAdmin admin, kr.carnot.office.billing.SubscriptionService subs) {
+    private final MailSignatureService sig;
+
+    public MailController(MailService mail, MailAdmin admin, kr.carnot.office.billing.SubscriptionService subs, MailSignatureService sig) {
+        this.sig = sig;
         this.subs = subs;
         this.mail = mail;
         this.admin = admin;
@@ -95,6 +98,18 @@ public class MailController {
         return ResponseEntity.ok().contentType(mt)
             .header(HttpHeaders.CONTENT_DISPOSITION, ContentDisposition.attachment().filename(name, StandardCharsets.UTF_8).build().toString())
             .header("X-Content-Type-Options", "nosniff").body(b);
+    }
+
+    /** 내 메일 서명 (본인 것만) */
+    @GetMapping("/signature")
+    public MailSignatureService.Signature signature(@AuthenticationPrincipal CurrentUser u) {
+        return sig.get(need(u));
+    }
+
+    /** 내 메일 서명 저장 (빈 글이면 지워요) */
+    @PutMapping("/signature")
+    public MailSignatureService.Signature saveSignature(@AuthenticationPrincipal CurrentUser u, @RequestBody MailSignatureService.Signature r) {
+        return sig.save(need(u), r);
     }
 
     /** 우리 회사 주소록 */

@@ -9,6 +9,7 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -47,6 +48,14 @@ public class AccountController {
     public ResponseEntity<Void> password(@AuthenticationPrincipal CurrentUser me, @PathVariable String pid, @RequestBody PwReq r) {
         accounts.setPassword(me, pid, r.password());
         return ResponseEntity.noContent().build();
+    }
+
+    record UpdateReq(String login, String email) {}
+
+    /** 관리자가 직원 계정 정보(아이디·이메일)를 고쳐요. 보내지 않은(null) 칸은 그대로 → { login, email } */
+    @PutMapping("/{pid}")
+    public AccountService.Updated update(@AuthenticationPrincipal CurrentUser me, @PathVariable String pid, @RequestBody UpdateReq r) {
+        return accounts.update(me, pid, r.login(), r.email());
     }
 
     @PostMapping("/{pid}/reset")

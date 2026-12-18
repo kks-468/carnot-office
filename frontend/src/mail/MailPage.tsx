@@ -7,9 +7,11 @@ import { isOrgAdmin } from '../core/acl';
 import { toast } from '../core/runtime';
 import * as M from './mailApi';
 import type { Addr, Message, NewFile, Page, Status } from './mailApi';
+import { MailSignature } from './MailSignature';
+import { withSignature } from './signature';
 
 type Draft = { to: Addr[]; cc: Addr[]; subject: string; text: string; replyOf?: string; files: NewFile[]; forward: M.Attachment[]; showCc: boolean };
-type View = { k: 'list' } | { k: 'read'; id: string } | { k: 'compose'; d: Draft };
+type View = { k: 'list' } | { k: 'read'; id: string } | { k: 'compose'; d: Draft } | { k: 'sig' };
 
 const empty = (): Draft => ({ to: [], cc: [], subject: '', text: '', files: [], forward: [], showCc: false });
 const errMsg = (e: any) => e?.message || '잠시 뒤 다시 해 주세요.';
@@ -40,6 +42,16 @@ function Mailbox({ address, start }: { address: string; start: string }) {
   const [box, setBox] = useState(start);
   const [view, setView] = useState<View>({ k: 'list' });
   const [tick, setTick] = useState(0);
+  // 내 메일 서명: 한 번 불러 두고, 쓰기 창을 열 때 본문에 넣어요 (못 불러와도 메일 쓰기는 그대로)
+  const [sig, setSig] = useState<M.Signature | null>(null);
+  useEffect(() => {
+    M.signature().then(setSig, () => setSig(null));
+  }, []);
+  /** 쓰기 창 열기: 답장·전달(원문이 있거나 replyOf)이면 답장용, 아니면 새 메일용 서명을 넣어요 */
+  const compose = (d: Draft) => {
+    const reply = !!d.replyOf || !!d.text || d.forward.length > 0;
+    setView({ k: 'compose', d: { ...d, text: withSignature(d.text, sig, reply) } });
+  };
   const reload = () => {
     setTick((t) => t + 1);
     M.refreshUnread();
@@ -57,8 +69,11 @@ function Mailbox({ address, start }: { address: string; start: string }) {
   return (
     <div className="mailwrap">
       <div className="mailhead">
-        <button className="btn primary" onClick={() => setView({ k: 'compose', d: empty() })}>
+        <button className="btn primary" onClick={() => compose(empty())}>
           메일 쓰기
+        </button>
+        <button className="btn sm" onClick={() => setView({ k: 'sig' })} aria-pressed={view.k === 'sig'}>
+          서명
         </button>
         <span className="mailaddr" title="내 메일 주소">{address}</span>
         <span style={{ flex: 1 }} />
@@ -69,10 +84,12 @@ function Mailbox({ address, start }: { address: string; start: string }) {
         )}
       </div>
       <section className="mailmain">
-        {view.k === 'compose' ? (
+        {view.k === 'sig' ? (
+          <MailSignature onClose={() => setView({ k: 'list' })} onSaved={setSig} />
+        ) : view.k === 'compose' ? (
           <Compose init={view.d} onDone={(sent) => { if (sent) go('sent'); else setView({ k: 'list' }); }} />
         ) : view.k === 'read' ? (
-          <Reader id={view.id} me={address} onBack={() => { setView({ k: 'list' }); reload(); }} onCompose={(d) => setView({ k: 'compose', d })} />
+          <Reader id={view.id} me={address} onBack={() => { setView({ k: 'list' }); reload(); }} onCompose={compose} />
         ) : (
           <List key={box} folder={box} title={M.ROLE_LABEL[box] || ''} sentBox={box === 'sent' || box === 'drafts'} tick={tick}
             onOpen={(id) => setView({ k: 'read', id })} onChanged={reload} />

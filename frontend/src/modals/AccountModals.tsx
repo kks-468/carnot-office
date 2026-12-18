@@ -1,6 +1,7 @@
 // 계정·사람 입력 창 (비밀번호·직원·구성원). 창 종류(S.modal.k) → 그 창을 그리는 함수. 버튼·입력은 data-* 속성으로 core/actions의 A와 연결돼요.
 import type { ReactNode } from 'react';
 import { orgCfg, person } from '../core/org';
+import { lockedAccount } from '../core/pwActions';
 import { S } from '../core/state';
 import { ax } from '../ui/jsx';
 import { Field, In } from '../ui/primitives';
@@ -111,12 +112,16 @@ export const ACCOUNT_MODALS: Record<string, ModalFn> = {
     return <WrapModal t={t} b={b} act={""} wide={false} />;
   },
   /** 직원 계정 만들기 창 */
-  staff: (_m, f) => {
+  /** 직원 계정 만들기 창. m.id가 있으면 같은 창으로 그 직원의 정보를 고쳐요 (아이디·비밀번호·이름·부서·직위·직급·이메일) */
+  staff: (m, f) => {
     let t: string = '', b: ReactNode = '', act: string = '';
     const oc = orgCfg(S.view);
     const o = S.orgs[S.view];
-    t = '직원 계정 만들기';
-    act = 'saveStaff';
+    const edit = m.id ? person(m.id) : null;
+    const locked = edit ? lockedAccount(edit) : false;
+    const hasAcct = !edit || !!edit.login;
+    t = edit ? `${edit.name}님 정보 수정` : '직원 계정 만들기';
+    act = edit ? 'saveStaffEdit' : 'saveStaff';
     b = (
       <>
         <div className="grid2">
@@ -129,16 +134,20 @@ export const ACCOUNT_MODALS: Record<string, ModalFn> = {
               }}
             />
           }
-          <label className="field" htmlFor="f-s_login">
-            <span>아이디</span>
-            <In id="f-s_login" data-b="s_login" type="text" value={f.s_login || ''} placeholder="예: gildong.hong" autoComplete="off" />
-            <small>로그인: 아이디@{o.code || ''}</small>
-          </label>{' '}
-          <label className="field" htmlFor="f-s_pw">
-            <span>처음 비밀번호</span>
-            <In id="f-s_pw" data-b="s_pw" type="text" value={f.s_pw || ''} placeholder="6자 이상 (비우면 임시 비밀번호)" autoComplete="off" />
-            <small>정해 주면 바로 로그인할 수 있어요. 직원은 로그인한 뒤 스스로 바꿀 수 있어요.</small>
-          </label>{' '}
+          {hasAcct ? (
+            <>
+              <label className="field" htmlFor="f-s_login">
+                <span>아이디</span>
+                <In id="f-s_login" data-b="s_login" type="text" value={f.s_login || ''} placeholder="예: gildong.hong" autoComplete="off" spellCheck={false} {...ax(locked ? 'disabled' : '')} />
+                <small>{edit && !locked && f.s_login !== edit.login ? `바꾸면 다음 로그인부터 새 아이디를 써요 (지금: ${edit.login})` : `로그인: 아이디@${o.code || ''}`}</small>
+              </label>{' '}
+              <label className="field" htmlFor="f-s_pw">
+                <span>{edit ? '새 비밀번호' : '처음 비밀번호'}</span>
+                <In id="f-s_pw" data-b="s_pw" type="text" value={f.s_pw || ''} placeholder={edit ? '바꿀 때만 6자 이상 (비우면 그대로)' : '6자 이상 (비우면 임시 비밀번호)'} autoComplete="off" {...ax(locked ? 'disabled' : '')} />
+                <small>{edit ? '정하면 바로 그 비밀번호로 로그인해요. 잠긴 계정도 풀려요.' : '정해 주면 바로 로그인할 수 있어요. 직원은 로그인한 뒤 스스로 바꿀 수 있어요.'}</small>
+              </label>{' '}
+            </>
+          ) : null}
           {
             <Field
               label={'부서'}
@@ -176,7 +185,7 @@ export const ACCOUNT_MODALS: Record<string, ModalFn> = {
               }}
             />
           }
-          {
+          {edit ? null : (
             <Field
               label={`${S.payYear}년 월 급여(원)`}
               name={'s_pay'}
@@ -185,12 +194,14 @@ export const ACCOUNT_MODALS: Record<string, ModalFn> = {
                 step: 10000,
               }}
             />
-          }
+          )}
         </div>
         <label className="check" htmlFor="f-s_student">
           <In id="f-s_student" type="checkbox" data-b="s_student" {...ax(f.s_student === true ? 'checked' : '')} />
           <span>학생연구원 (4대보험·퇴직급여 제외)</span>
         </label>
+        {locked ? <p className="small muted">다른 관리자의 아이디·비밀번호는 그 관리자만 바꿀 수 있어요.</p> : null}
+        {edit && hasAcct && !locked ? <p className="small muted">회사 메일을 쓰고 있다면 아이디를 바꿔도 메일 주소는 그대로예요. 급여는 ‘급여·인건비 기준’ 탭에서 고쳐요.</p> : null}
       </>
     );
     return <WrapModal t={t} b={b} act={act} wide={false} />;

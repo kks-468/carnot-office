@@ -108,6 +108,25 @@ export async function setSeen(id: string, seen: boolean): Promise<void> {
   if (m) m.seen = seen;
 }
 
+// ── 내 메일 서명 (직원마다 하나, 본인만) ─────────────────────────────
+
+/** 서명 설정: 글, 새 메일에 넣기, 답장·전달에 넣기 */
+export type Signature = { text: string; onNew: boolean; onReply: boolean };
+let demoSig: Signature = { text: '', onNew: true, onReply: true };
+
+/** 내 서명 불러오기 (서버: GET /api/mail/signature, 시연판: 이 화면 안에서만) */
+export async function signature(): Promise<Signature> {
+  if (server.on) return api('/api/mail/signature');
+  return { ...demoSig };
+}
+
+/** 내 서명 저장 (빈 글이면 서버가 지워요) */
+export async function saveSignature(s: Signature): Promise<Signature> {
+  if (server.on) return api('/api/mail/signature', { method: 'PUT', body: s });
+  demoSig = { ...s, text: s.text.trim() };
+  return { ...demoSig };
+}
+
 export async function trash(ids: string[]): Promise<void> {
   if (server.on) return void (await api('/api/mail/trash', { body: { ids } }));
   demo = store().filter((m) => !(ids.includes(m.id) && m.box === 'trash'));

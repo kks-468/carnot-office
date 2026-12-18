@@ -92,6 +92,9 @@ export function StaffPage() {
                         whiteSpace: 'nowrap',
                       }}
                     >
+                      <button className="btn sm" data-a="acctEditAsk" data-x={x.id}>
+                        수정
+                      </button>{' '}
                       {x.acct === '가입 신청' ? (
                         <>
                           <button className="btn sm primary" data-a="acctOk" data-x={x.id}>

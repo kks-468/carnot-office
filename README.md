@@ -87,10 +87,10 @@ docker compose up -d --build  # http://서버:8080
 
 ```
 core/        프로토타입의 업무 로직 (예산·인건비·증빙·결재선·성과 계산, 시연 데이터)
-  actions.js 버튼 동작 모음 A — 영역별 동작은 core/act/(work·auth·project·staff·research·settings·approval)에서 합쳐요
+  actions.js 버튼 동작 모음 A — 영역별 동작은 core/act/(work·auth·project·staff·research·settings·approval·nav)에서 합쳐요
   state.ts   화면 상태 S 하나와 render() — S를 바꾸고 render()를 부르면 다시 그려요
 ui/          여러 화면이 함께 쓰는 부품 (In, Field, Btn, Nav, MonthGrid, Picker …)
-layout/      틀 (Shell, TopBar, MainBody, DemoBar)
+layout/      틀 (Shell, SideMenu(왼쪽 메뉴 묶음 접기·펴기), TopBar, MainBody, DemoBar)
 pages/       메뉴별 화면 (admin, approval, team, proposal, perf, staff, settings …)
 modals/      입력 창 38종 — ModalHost가 창 종류(k)로 고르고, 영역별 파일(ProjectModals·WorkModals·AccountModals·ResearchModals)에 나눠 있어요. 공통 틀은 parts.tsx
 platform/    바깥과 연결 (api, 서버 저장 sync, 첨부 files, PDF·ZIP 도구 libs, 서버용 동작 serverActions, AI, PDF)
@@ -105,7 +105,7 @@ test/        계산 함수 테스트 (vitest)
 ### 서버 (`backend/src/main/java/kr/carnot/office`)
 
 ```
-account/   로그인·첫 로그인 비밀번호 정하기·직원 계정 관리 (bcrypt, 5번 틀리면 10분 잠금)
+account/   로그인·첫 로그인 비밀번호 정하기·직원 계정 관리 (bcrypt, 5번 틀리면 10분 잠금, 관리자의 직원 아이디·이메일 수정 PUT /api/accounts/{id})
 signup/    기관 가입 (사업자번호 확인 · 회사 아이디 중복 확인 · 이메일 인증)
 web/       회사 주소(/회사아이디)로 화면 열기, 로그인 전 회사 이름·로고
 state/     불러오기(StateService)와 저장(SyncService) — 기관별 권한을 여기서 지켜요
@@ -146,6 +146,16 @@ mail/      자체 메일: 메일 서버(Stalwart)와 JMAP(HTTPS)으로 연결, �
 | 전문가 | 공유 범위(기관·팀·나만)에 따라 | 등록한 사람·관리자 |
 | 구성원·기관 정보 | 우리 기관 (다른 기관 사람은 이름·소속만) | 기관 관리자 |
 | 계정·비밀번호 | — | 계정 API로만 (화면 데이터에 비밀번호가 없어요) |
+
+### 직원 정보 수정 (기관 관리자)
+
+**직원·급여 → 직원 계정**이나 **기관설정 → 설정 → 구성원**의 **[수정]**으로 직원 계정 만들기와 같은 창을 열어 아이디·새 비밀번호·이름·부서·직위·직급·이메일·학생연구원을 한 번에 고쳐요 (급여는 ‘급여·인건비 기준’ 탭).
+
+- 아이디·이메일은 `PUT /api/accounts/{id}`, 새 비밀번호는 `POST /api/accounts/{id}/password`, 이름·부서·직위·직급은 구성원 문서(`/api/sync`)로 저장해요. 모두 서버가 관리자인지 다시 확인해요.
+- 아이디 규칙은 만들 때와 같아요 (영문 소문자·숫자·점·밑줄·하이픈 3~40자, 회사 안에서 겹치지 않기). 바꾸면 다음 로그인부터 새 아이디를 써요.
+- 다른 관리자의 아이디·비밀번호는 그 관리자만 바꿔요 (창에서 잠기고 서버도 막아요).
+- 아이디를 바꿔도 **회사 메일 주소는 그대로**예요 (바깥 사람들이 아는 주소라서). 아이디 변경은 바꾸기 전·후를, 이메일 변경은 값 없이 기록해요.
+- 왼쪽 메뉴는 묶음(메일·업무지원·연구단 관리 …)마다 접고 펴요. 처음엔 지금 메뉴가 든 묶음만 펴고, 접은 상태는 그 브라우저에 기억해요. 접힌 묶음에도 알림 수를 합쳐 보여 줘요.
 
 ### 열람 권한 (기관 관리자가 정해요)
 
@@ -213,6 +223,7 @@ Carnot 운영팀이 고객사를 관리하는 화면이에요. 주소는 `https:
 - 메일 서버는 **정식 TLS 인증서**(Let's Encrypt)가 있어야 연결돼요. 콘솔에 "메일 서버에 연결하지 못했어요"가 뜨면 메일 서버에서 `bash setup.sh --tls`를 실행해요 (2026-12-17, Stalwart 1.3에서 처음 설치 때 인증서가 안 받아지던 문제를 고침).
 - 지금 운영 메일 서버: 네이버클라우드 Micro(1년 무료, `mail.carnot.co.kr`) + 보내기 릴레이 Resend 무료.
 - 받은 HTML 메일은 DOMPurify로 거르고 스크립트가 돌지 않는 틀(iframe sandbox)에 보여 줘요.
+- **메일 서명**: 메일 화면 위 **[서명]**에서 직원마다 각자 정해요 (새 메일·답장·전달에 넣을지 고르기, 2,000자까지). 쓰기 창을 열 때 본문 아래 `-- ` 구분선과 함께 들어가고, 답장·전달은 원문 인용보다 위에 들어가요. 본인만 읽고 고칠 수 있고(`GET/PUT /api/mail/signature`), DB(`mail_signatures`)에는 `DATA_KEY`로 암호화해 둬요.
 - 시연 모드에서는 예시 메일함으로 동작해요 (같은 회사 시연 계정끼리 보내면 받은메일함에 들어가요).
 
 ## 확인 방법
@@ -235,7 +246,7 @@ cd backend && ./gradlew test              # 권한 규칙·흐름 테스트 (Pos
 | --- | --- |
 | 로그인·운영자 비밀번호, 임시 비밀번호, 가입 인증번호, 연구단 초대번호 | bcrypt 해시 (되돌릴 수 없음) |
 | 직원 메일함 비밀번호 | AES-256-GCM (`MAILSRV_KEY`) |
-| **첨부 파일, 도입문의 사업자등록증** | AES-256-GCM (`DATA_KEY`) — `common/crypto/DataCipher` |
+| **첨부 파일, 도입문의 사업자등록증, 메일 서명** | AES-256-GCM (`DATA_KEY`) — `common/crypto/DataCipher` |
 | 주고받는 길 | HTTPS, DB SSL, Secure 쿠키 |
 
 - `DATA_KEY`(32자 이상)는 Render 환경 변수에만 넣고, **한 번 정하면 바꾸지 마세요** (바꾸면 암호화된 파일을 못 열어요). 따로 안전하게 백업해 두세요.
@@ -255,6 +266,6 @@ cd backend && ./gradlew test              # 권한 규칙·흐름 테스트 (Pos
 - 큰 화면 파일 나누기: `pages/team/TeamTabs.tsx`(1,464줄)·`pages/settings/SettingsPage.tsx`(1,403줄)를 탭별 파일로
 - 같은 문서를 두 사람이 동시에 고칠 때 충돌 알림 (지금은 나중에 저장한 쪽이 남아요. `records.version`을 쓰면 돼요)
 - 대학 통합인증(SSO: OIDC·SAML) 연결
-- 메일 다음 단계: 계정 사용 중지 시 메일함도 멈추기, 메일 용량을 구독 저장 공간에 합치기, 서명·자동 응답, 받은 첨부를 증빙·자료실로 저장, 기존 메일(IMAP) 연결
+- 메일 다음 단계: 계정 사용 중지 시 메일함도 멈추기, 메일 용량을 구독 저장 공간에 합치기, 자동 응답, 서식 있는 서명·회사 공통 서명 양식, 받은 첨부를 증빙·자료실로 저장, 기존 메일(IMAP) 연결
 - 결제 자동화 (카드 정기 결제·세금계산서) — 지금은 운영자가 결제 기록을 손으로 적어요
 - `core/*.js`를 TypeScript로 차례로 옮기며 타입 붙이기

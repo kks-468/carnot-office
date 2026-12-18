@@ -54,6 +54,16 @@ button{cursor:pointer}
 .menu button[aria-current="true"]{color:var(--cream);background:var(--brand-2);font-weight:600}
 .menu button[aria-current="true"]::before{background:var(--orange)}
 .menu .soon{margin-left:auto;font-size:11px;padding:0 6px;border:1px solid rgba(244,239,228,.3);border-radius:10px}
+/* 메뉴 묶음 접기·펴기 (layout/SideMenu.tsx) */
+.menu .grp-items{display:flex;flex-direction:column;gap:2px}
+.menu .grp-items[hidden]{display:none}
+.menu button.lab{width:100%;font-size:11px;letter-spacing:.08em;color:var(--cream-dim);padding:10px 12px 4px;gap:6px;border-radius:6px}
+.menu button.lab::before{display:none}
+.menu button.lab:hover{color:var(--cream);background:none}
+.menu button.lab .caret{width:0;height:0;border-left:4px solid currentColor;border-top:4px solid transparent;border-bottom:4px solid transparent;transition:transform .15s;flex:none}
+.menu .grp.open button.lab .caret{transform:rotate(90deg)}
+.menu .grp.has-cur:not(.open) button.lab{color:var(--cream)}
+.menu .grp .grp-items button{padding-left:22px}
 .main{min-width:0;display:flex;flex-direction:column}
 .top{background:var(--panel);border-bottom:1px solid var(--line);padding-top:16px;padding-left:max(24px,env(safe-area-inset-left,0px));padding-right:max(24px,env(safe-area-inset-right,0px))}
 .top h1{font-size:20px}
@@ -134,6 +144,10 @@ tr.new td{background:var(--orange-soft)}
 .btn.warm{background:var(--orange);border-color:var(--orange);color:#1A1205;font-weight:600}
 .btn[disabled]{opacity:.45;cursor:not-allowed}
 .btn.sm{padding:3px 10px;font-size:12.5px}
+/* 아이디 칸의 작은 '바꾸기' 글자 버튼 (ui/LoginCell.tsx) */
+.login-cell{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.link-btn{border:0;background:none;padding:0 2px;color:var(--accent);font-size:12px;text-decoration:underline;cursor:pointer}
+.link-btn:hover{color:var(--orange-ink)}
 .field{display:flex;flex-direction:column;gap:4px;min-width:0}
 .field>span{font-size:12.5px;font-weight:500}
 .field small{color:var(--muted);font-size:12px}
@@ -634,3 +648,8 @@ tr.inqdetail td{background:var(--sunk)}
 .side .mypw:hover{color:#fff}
 .card.dangerzone{border-color:color-mix(in srgb,var(--bad) 45%,var(--line))}
 .card.dangerzone .h3{color:var(--bad)}
+/* 내 메일 서명 설정 (mail/MailSignature.tsx) */
+.mailsig{max-width:680px;display:flex;flex-direction:column;gap:10px}
+.mailsig .mailtext{min-height:120px}
+.mailsig .sigpreview{border:1px dashed var(--line,#ddd);border-radius:8px;padding:8px 12px}
+.mailsig .sigpreview pre{margin:4px 0 0;white-space:pre-wrap}

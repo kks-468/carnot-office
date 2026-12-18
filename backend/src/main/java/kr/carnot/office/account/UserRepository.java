@@ -66,6 +66,16 @@ public class UserRepository {
         db.sql("UPDATE users SET temp_hash = ?, temp_expires_at = ?, status = ? WHERE id = ?").param(tempHash).param(expires).param(status).param(id).update();
     }
 
+    /** 로그인 아이디 바꾸기 (같은 회사 안에서 겹치지 않는지는 AccountService가 먼저 확인해요) */
+    public void setLogin(long id, String login) {
+        db.sql("UPDATE users SET login = ? WHERE id = ?").param(login).param(id).update();
+    }
+
+    /** 계정 이메일 바꾸기 (임시 비밀번호 안내 메일을 받는 주소, 비우면 null) */
+    public void setEmail(long id, String email) {
+        db.sql("UPDATE users SET email = ? WHERE id = ?").param(email).param(id).update();
+    }
+
     public void setStatus(long id, String status) {
         db.sql("UPDATE users SET status = ? WHERE id = ?").param(status).param(id).update();
     }

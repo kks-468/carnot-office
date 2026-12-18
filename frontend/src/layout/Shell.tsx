@@ -5,7 +5,8 @@ import { MENUS, MENU_NAME } from '../core/catalog';
 import { me, isLead } from '../core/org';
 import { canPay, isOrgAdmin } from '../core/acl';
 import { apvList } from '../core/approval';
-import { Btn, Nav } from '../ui/primitives';
+import { Btn } from '../ui/primitives';
+import { SideMenu, type MenuItem } from './SideMenu';
 import { Footer } from './Footer';
 import { MainBody } from './MainBody';
 import { useMailUnread } from '../mail/MailPage';
@@ -27,15 +28,9 @@ export function Shell() {
   );
   // 안에 남은 메뉴가 없는 묶음 이름(메일·연구단 관리 등)은 빼요
   const visible = allowed.filter((x, i) => x[0] !== '-' || (allowed[i + 1] && allowed[i + 1][0] !== '-'));
-  const menus = visible.map((x) =>
-    x[0] === 'mail:inbox' && S.mailUnread
-      ? [x[0], x[1], <span className="soon">{S.mailUnread}</span>]
-      : x[0] === 'approval' && pend
-      ? [x[0], x[1], <span className="soon">{pend}</span>]
-      : (x[0] === 'team' || x[0] === 'teamProp') && treqOf(x[0])
-        ? [x[0], x[1], <span className="soon">{treqOf(x[0])}</span>]
-        : x,
-  ) as [string, string, ReactNode?][];
+  // 메뉴마다 알림 수: 안 읽은 메일 · 결재 대기 · 연구단 참여 신청 (접힌 묶음에는 합계로 보여요)
+  const badge = (k: string): number => (k === 'mail:inbox' ? S.mailUnread || 0 : k === 'approval' ? pend : k === 'team' || k === 'teamProp' ? treqOf(k) : 0);
+  const menus: MenuItem[] = visible.map((x) => (x[0] === '-' ? x : [x[0], x[1], badge(x[0])]));
   return (
     <div className="app">
       <aside className="side">
@@ -67,7 +62,7 @@ export function Shell() {
           비밀번호 바꾸기
         </Btn>
         <nav className="menu" aria-label="주 메뉴">
-          <Nav items={menus} cur={S.menu} a="menu" />
+          <SideMenu items={menus} cur={S.menu} />
         </nav>
       </aside>
       <main className="main">
