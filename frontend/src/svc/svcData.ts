@@ -1,10 +1,15 @@
-// 용역관리: 용역(계약) 한 건마다 발주처·담당자, 일정, 보고서, 청구·입금을 관리하고 매출을 모아 봐요.
+// 용역관리: 용역(계약) 한 건마다 발주처·담당자, 일정, 보고서, 행정서류, 청구·입금을 관리하고 매출을 모아 봐요.
 // 참여율·행정집행은 다루지 않아요. 금액은 모두 공급가와 부가세로 나눠 적어요.
 import { S, render } from '../core/state';
 import { TODAY } from '../core/catalog';
 
 export type SvcSched = { id: string; date: string; title: string; kind: '회의' | '과업' | '기타'; done?: boolean };
 export type SvcReport = { id: string; title: string; due: string; submitted?: string; memo?: string };
+/** 행정서류 한 건: 파일 내용은 S.files[fileKey(용역 id, 서류 id)]에 두고, 여기에는 구분·이름·올린 사람·날짜만 남겨요 */
+export type SvcDoc = { id: string; kind: string; name: string; at: string; by?: string; memo?: string };
+/** 행정서류 구분 (용역 계약에서 자주 오가는 서류). 앞의 셋은 '필수 서류'로 올렸는지 표시해요 */
+export const SVC_DOC_KINDS = ['계약서', '착수계', '준공계', '과업지시서', '보안서약서', '세금계산서', '기타'] as const;
+export const SVC_DOC_MUST = ['계약서', '착수계', '준공계'];
 export type SvcBill = { id: string; billDate: string; supply: number; vat: number; invoice?: boolean; paidDate?: string; memo?: string };
 export type Svc = {
   id: string;
@@ -23,6 +28,7 @@ export type Svc = {
   sched: SvcSched[];
   reports: SvcReport[];
   bills: SvcBill[];
+  docs?: SvcDoc[]; // 행정서류 (예전 용역에는 없을 수 있어요)
 };
 export const SVC_STATUS = ['예정', '진행 중', '완료', '중단'] as const;
 export type SvcStatus = (typeof SVC_STATUS)[number];
@@ -81,7 +87,7 @@ export function delSvc(id: string): void {
 }
 
 export function newSvc(): Svc {
-  return { id: uid('sv'), org: S.view, name: '', client: '', clientContact: {}, owner: S.me, contractDate: TODAY, start: TODAY, end: '', status: '예정', supply: 0, vat: 0, sched: [], reports: [], bills: [] };
+  return { id: uid('sv'), org: S.view, name: '', client: '', clientContact: {}, owner: S.me, contractDate: TODAY, start: TODAY, end: '', status: '예정', supply: 0, vat: 0, sched: [], reports: [], bills: [], docs: [] };
 }
 
 /** 회사일정 달력에 넣을 용역 일정·보고서 마감 */

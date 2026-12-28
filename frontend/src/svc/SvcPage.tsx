@@ -1,4 +1,4 @@
-// 용역 현황: 용역 목록 → 한 건 열면 개요·일정·보고서·청구·입금
+// 용역 현황: 용역 목록 → 한 건 열면 개요·일정·보고서·행정서류·청구·입금
 import { useState } from 'react';
 import { S, useS } from '../core/state';
 import { TODAY } from '../core/catalog';
@@ -6,7 +6,7 @@ import { person } from '../core/org';
 import { save, toast } from '../core/runtime';
 import { PageHead, Stats } from '../ui/primitives';
 import { canRevenue } from '../core/acl';
-import { SVC_STATUS, delSvc, fileKey, manwon, money, newSvc, saveSvc, svcById, svcs, uid, vatOf, won, type Svc, type SvcStatus } from './svcData';
+import { SVC_DOC_KINDS, SVC_DOC_MUST, SVC_STATUS, delSvc, fileKey, manwon, money, newSvc, saveSvc, svcById, svcs, uid, vatOf, won, type Svc, type SvcDoc, type SvcStatus } from './svcData';
 import { attachFile, fileBlob } from '../platform/files';
 
 const stChip = (s: string) => (s === '진행 중' ? 'info' : s === '완료' ? 'good' : s === '중단' ? 'bad' : '');
@@ -151,7 +151,7 @@ function SvcList({ onOpen, onNew }: { onOpen: (id: string) => void; onNew: () =>
 }
 
 function SvcDetail({ x, onBack, onEdit }: { x: Svc; onBack: () => void; onEdit: () => void }) {
-  const [tab, setTab] = useState<'sum' | 'sched' | 'rep' | 'bill'>('sum');
+  const [tab, setTab] = useState<'sum' | 'sched' | 'rep' | 'doc' | 'bill'>('sum');
   const [confirm, setConfirm] = useState(false);
   const m = money(x);
   const rev = canRevenue();
@@ -164,7 +164,7 @@ function SvcDetail({ x, onBack, onEdit }: { x: Svc; onBack: () => void; onEdit: 
           <button className="btn sm" onClick={onEdit}>수정</button>
           {confirm ? (
             <>
-              <span className="small">이 용역과 일정·보고서·청구 기록을 모두 지울까요?</span>
+              <span className="small">이 용역과 일정·보고서·행정서류·청구 기록을 모두 지울까요?</span>
               <button className="btn sm danger" onClick={() => { delSvc(x.id); toast('용역을 지웠어요.'); onBack(); }}>지우기</button>
               <button className="btn sm" onClick={() => setConfirm(false)}>취소</button>
             </>
@@ -188,12 +188,12 @@ function SvcDetail({ x, onBack, onEdit }: { x: Svc; onBack: () => void; onEdit: 
           </div> : null}
         </div>
         <div className="seg" role="tablist" style={{ marginTop: 14 }}>
-          {([['sum', '개요'], ['sched', `일정 ${(x.sched || []).length}`], ['rep', `보고서 ${(x.reports || []).length}`], ...(rev ? [['bill', `청구·입금 ${(x.bills || []).length}`]] : [])] as [string, string][]).map(([k, n]) => (
+          {([['sum', '개요'], ['sched', `일정 ${(x.sched || []).length}`], ['rep', `보고서 ${(x.reports || []).length}`], ['doc', `행정서류 ${(x.docs || []).length}`], ...(rev ? [['bill', `청구·입금 ${(x.bills || []).length}`]] : [])] as [string, string][]).map(([k, n]) => (
             <button key={k} aria-pressed={tab === k} onClick={() => setTab(k as any)}>{n}</button>
           ))}
         </div>
       </div>
-      {tab === 'sum' ? <Summary x={x} rev={rev} /> : tab === 'sched' ? <Sched x={x} upd={upd} /> : tab === 'rep' ? <Reports x={x} upd={upd} /> : rev ? <Bills x={x} upd={upd} /> : null}
+      {tab === 'sum' ? <Summary x={x} rev={rev} /> : tab === 'sched' ? <Sched x={x} upd={upd} /> : tab === 'rep' ? <Reports x={x} upd={upd} /> : tab === 'doc' ? <Docs x={x} upd={upd} /> : rev ? <Bills x={x} upd={upd} /> : null}
     </>
   );
 }
@@ -458,5 +458,109 @@ function SvcForm({ init, onClose }: { init: Svc; onClose: (id?: string) => void 
         </div>
       </div>
     </>
+  );
+}
+
+/**
+ * 행정서류: 계약서·착수계·준공계처럼 용역에 딸린 서류 파일을 구분별로 올려 둬요.
+ * - 파일은 보고서 첨부와 같은 방식(platform/files.ts attachFile)으로 저장해요: 서버 모드에서는 /api/files에 올리고 문서에는 FileRef만 남아요.
+ * - 위쪽 '필수 서류'는 계약서·착수계·준공계를 올렸는지 한눈에 보여줘요.
+ */
+function Docs({ x, upd }: { x: Svc; upd: (p: Partial<Svc>) => void }) {
+  useS();
+  const [kind, setKind] = useState<string>(SVC_DOC_KINDS[0]);
+  const [del, setDel] = useState('');
+  const docs: SvcDoc[] = x.docs || [];
+  const order = (k: string) => (SVC_DOC_KINDS as readonly string[]).indexOf(k);
+  const list = [...docs].sort((a, b) => order(a.kind) - order(b.kind) || (b.at || '').localeCompare(a.at || ''));
+  // 파일 여러 개를 한 번에 올려요: 서류 한 줄을 먼저 만들고 파일을 붙여요 (실패한 파일은 줄을 지워요)
+  const upload = async (files: File[]) => {
+    let cur = [...docs];
+    let ok = 0;
+    for (const f of files) {
+      const d: SvcDoc = { id: uid('sd'), kind, name: f.name, at: TODAY, by: S.me };
+      cur = [...cur, d];
+      upd({ docs: cur });
+      if (await attachFile(fileKey(x.id, d.id), f, undefined, toast)) ok++;
+      else {
+        cur = cur.filter((y) => y.id !== d.id);
+        upd({ docs: cur });
+      }
+    }
+    if (ok) toast(ok === 1 ? `${kind} 파일을 올렸어요.` : `${kind} 파일 ${ok}개를 올렸어요.`);
+  };
+  const down = async (d: SvcDoc) => {
+    const f = S.files[fileKey(x.id, d.id)];
+    try {
+      const blob = await fileBlob(f);
+      if (blob) await save(d.name, blob);
+    } catch {
+      toast('파일을 받지 못했어요.');
+    }
+  };
+  const remove = (d: SvcDoc) => {
+    delete S.files[fileKey(x.id, d.id)];
+    upd({ docs: docs.filter((y) => y.id !== d.id) });
+    setDel('');
+    toast(`${d.name}을(를) 지웠어요.`);
+  };
+  return (
+    <section className="card" style={{ marginTop: 12 }}>
+      <div className="row between" style={{ flexWrap: 'wrap', gap: 8 }}>
+        <h3 className="h3" style={{ margin: 0 }}>행정서류</h3>
+        <div className="row small" style={{ gap: 6 }} aria-label="필수 서류">
+          <span className="muted">필수 서류</span>
+          {SVC_DOC_MUST.map((k) => {
+            const has = docs.some((d) => d.kind === k);
+            return <span key={k} className={`chip ${has ? 'good' : ''}`}>{has ? '✓ ' : ''}{k}</span>;
+          })}
+        </div>
+      </div>
+      <div className="tablewrap" style={{ marginTop: 10 }}>
+        <table>
+          <thead><tr><th>구분</th><th>파일</th><th>올린 날</th><th>올린 사람</th><th></th></tr></thead>
+          <tbody>
+            {list.length === 0 ? <tr><td colSpan={5} className="muted">행정서류가 없어요. 아래에서 구분을 고르고 파일을 올려 주세요.</td></tr> : null}
+            {list.map((d) => {
+              const f = S.files[fileKey(x.id, d.id)];
+              return (
+                <tr key={d.id}>
+                  <td><span className="chip">{d.kind}</span></td>
+                  <td>{f ? <button className="linkbtn" onClick={() => down(d)} title="내려받기">📎 {d.name}</button> : <span className="muted">{d.name} (올리는 중…)</span>}</td>
+                  <td className="num small">{(d.at || '').replace(/-/g, '.')}</td>
+                  <td className="small">{person(d.by || '')?.name || ''}</td>
+                  <td className="r" style={{ whiteSpace: 'nowrap' }}>
+                    {del === d.id ? (
+                      <>
+                        <span className="small">지울까요? </span>
+                        <button className="btn sm danger" onClick={() => remove(d)}>지우기</button>{' '}
+                        <button className="btn sm" onClick={() => setDel('')}>취소</button>
+                      </>
+                    ) : (
+                      <>
+                        {f ? <button className="btn sm" onClick={() => down(d)}>내려받기</button> : null}{' '}
+                        <button className="btn sm" onClick={() => setDel(d.id)}>지우기</button>
+                      </>
+                    )}
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+      <div className="row addrow">
+        <label className="small muted">구분{' '}
+          <select value={kind} onChange={(e) => setKind(e.target.value)} aria-label="서류 구분">
+            {SVC_DOC_KINDS.map((k) => <option key={k} value={k}>{k}</option>)}
+          </select>
+        </label>
+        <label className="btn primary sm filebtn">
+          + 파일 올리기
+          <input type="file" multiple onChange={(e) => { const fs = Array.from(e.target.files || []); e.target.value = ''; if (fs.length) upload(fs); }} />
+        </label>
+        <span className="small muted">파일 하나에 20MB까지, 여러 개를 한 번에 올릴 수 있어요.</span>
+      </div>
+    </section>
   );
 }
