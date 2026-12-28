@@ -7,7 +7,7 @@ export type SvcSched = { id: string; date: string; title: string; kind: '회의'
 export type SvcReport = { id: string; title: string; due: string; submitted?: string; memo?: string };
 /** 행정서류 한 건: 파일 내용은 S.files[fileKey(용역 id, 서류 id)]에 두고, 여기에는 구분·이름·올린 사람·날짜만 남겨요 */
 export type SvcDoc = { id: string; kind: string; name: string; at: string; by?: string; memo?: string };
-/** 행정서류 구분 (용역 계약에서 자주 오가는 서류). 앞의 셋은 '필수 서류'로 올렸는지 표시해요 */
+/** 행정서류 구분 추천 목록 (구분은 직접 적어요). 계약서·착수계·준공계는 '필수 서류'로 올렸는지 표시해요 */
 export const SVC_DOC_KINDS = ['계약서', '착수계', '준공계', '과업지시서', '보안서약서', '세금계산서', '기타'] as const;
 export const SVC_DOC_MUST = ['계약서', '착수계', '준공계'];
 export type SvcBill = { id: string; billDate: string; supply: number; vat: number; invoice?: boolean; paidDate?: string; memo?: string };

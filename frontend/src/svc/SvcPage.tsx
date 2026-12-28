@@ -464,21 +464,26 @@ function SvcForm({ init, onClose }: { init: Svc; onClose: (id?: string) => void 
 /**
  * 행정서류: 계약서·착수계·준공계처럼 용역에 딸린 서류 파일을 구분별로 올려 둬요.
  * - 파일은 보고서 첨부와 같은 방식(platform/files.ts attachFile)으로 저장해요: 서버 모드에서는 /api/files에 올리고 문서에는 FileRef만 남아요.
- * - 위쪽 '필수 서류'는 계약서·착수계·준공계를 올렸는지 한눈에 보여줘요.
+ * - 구분은 직접 적어요 (추천 목록: 자주 쓰는 구분 + 다른 용역에서 쓴 구분). 위쪽 '필수 서류'는 계약서·착수계·준공계를 올렸는지 보여줘요.
  */
 function Docs({ x, upd }: { x: Svc; upd: (p: Partial<Svc>) => void }) {
   useS();
-  const [kind, setKind] = useState<string>(SVC_DOC_KINDS[0]);
+  const [kind, setKind] = useState('');
+  // 구분은 직접 적어요. 입력칸 아래 추천 목록 = 자주 쓰는 구분 + 우리 기관 다른 용역에서 이미 쓴 구분
+  const kindHints = [...new Set([...SVC_DOC_KINDS, ...svcs().flatMap((v) => (v.docs || []).map((d) => d.kind))])].filter(Boolean);
   const [del, setDel] = useState('');
   const docs: SvcDoc[] = x.docs || [];
-  const order = (k: string) => (SVC_DOC_KINDS as readonly string[]).indexOf(k);
-  const list = [...docs].sort((a, b) => order(a.kind) - order(b.kind) || (b.at || '').localeCompare(a.at || ''));
+  // 정렬: 자주 쓰는 구분 순서 → 직접 적은 구분(가나다) → 최근에 올린 것부터
+  const order = (k: string) => { const i = (SVC_DOC_KINDS as readonly string[]).indexOf(k); return i < 0 ? 99 : i; };
+  const list = [...docs].sort((a, b) => order(a.kind) - order(b.kind) || a.kind.localeCompare(b.kind, 'ko') || (b.at || '').localeCompare(a.at || ''));
   // 파일 여러 개를 한 번에 올려요: 서류 한 줄을 먼저 만들고 파일을 붙여요 (실패한 파일은 줄을 지워요)
   const upload = async (files: File[]) => {
+    const k = kind.trim();
+    if (!k) return toast('서류 구분을 먼저 적어 주세요. (예: 착수계)');
     let cur = [...docs];
     let ok = 0;
     for (const f of files) {
-      const d: SvcDoc = { id: uid('sd'), kind, name: f.name, at: TODAY, by: S.me };
+      const d: SvcDoc = { id: uid('sd'), kind: k, name: f.name, at: TODAY, by: S.me };
       cur = [...cur, d];
       upd({ docs: cur });
       if (await attachFile(fileKey(x.id, d.id), f, undefined, toast)) ok++;
@@ -487,7 +492,7 @@ function Docs({ x, upd }: { x: Svc; upd: (p: Partial<Svc>) => void }) {
         upd({ docs: cur });
       }
     }
-    if (ok) toast(ok === 1 ? `${kind} 파일을 올렸어요.` : `${kind} 파일 ${ok}개를 올렸어요.`);
+    if (ok) toast(ok === 1 ? `${k} 파일을 올렸어요.` : `${k} 파일 ${ok}개를 올렸어요.`);
   };
   const down = async (d: SvcDoc) => {
     const f = S.files[fileKey(x.id, d.id)];
@@ -551,9 +556,10 @@ function Docs({ x, upd }: { x: Svc; upd: (p: Partial<Svc>) => void }) {
       </div>
       <div className="row addrow">
         <label className="small muted">구분{' '}
-          <select value={kind} onChange={(e) => setKind(e.target.value)} aria-label="서류 구분">
-            {SVC_DOC_KINDS.map((k) => <option key={k} value={k}>{k}</option>)}
-          </select>
+          <input type="text" list="svc-doc-kinds" value={kind} maxLength={30} onChange={(e) => setKind(e.target.value)} placeholder="예: 착수계 (직접 입력)" aria-label="서류 구분" style={{ width: 200 }} />
+          <datalist id="svc-doc-kinds">
+            {kindHints.map((k) => <option key={k} value={k} />)}
+          </datalist>
         </label>
         <label className="btn primary sm filebtn">
           + 파일 올리기
